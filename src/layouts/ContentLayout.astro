@@ -3,17 +3,23 @@ import Footer from "@components/Footer.astro";
 import PaintingBanner from "@components/PaintingBanner.astro";
 import RootLayout from "@layouts/RootLayout.astro";
 import type { ComponentProps } from "astro/types";
-import type { BannerName } from "@/lib/bannerImages";
+import { bannerImages, type BannerName } from "@/lib/bannerImages";
 
 type Props = ComponentProps<typeof RootLayout> & {
   banner?: BannerName;
 };
 
-const { title, banner, ...seoProps } = Astro.props;
+const { title, banner, image, imageAlt, ...seoProps } = Astro.props;
 const hasBanner = Boolean(banner) || Astro.slots.has("banner");
+const bannerImage = banner && !image ? bannerImages[banner] : undefined;
 ---
 
-<RootLayout title={title} {...seoProps}>
+<RootLayout
+  title={title}
+  image={image ?? bannerImage?.preview}
+  imageAlt={imageAlt ?? bannerImage?.alt}
+  {...seoProps}
+>
   <slot name="head" slot="head" />
   <slot name="background" />
 

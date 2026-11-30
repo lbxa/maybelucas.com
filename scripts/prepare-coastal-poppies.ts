@@ -104,11 +104,8 @@ try {
     "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "26",
     "-pix_fmt", "yuv420p", "-movflags", "+faststart", videoPath,
   ]);
-  await run([
-    process.execPath,
-    path.join(projectDirectory, ".agents/skills/astro-image-optimization/scripts/optimize-image.ts"),
-    posterPngPath, "--out", posterPath, "--quality", "82", "--json",
-  ]);
+  // Lossless WebP compresses this limited-palette frame without changing its pixels.
+  await sharp(posterPngPath).webp({ lossless: true, effort: 6 }).toFile(posterPath);
 
   console.log(JSON.stringify({
     sourceBytes: Buffer.byteLength(source),

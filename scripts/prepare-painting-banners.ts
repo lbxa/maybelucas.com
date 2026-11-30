@@ -80,6 +80,7 @@ try {
   for (const painting of selectedPaintings) {
     const preparedImage = path.join(temporaryDirectory, `${painting.name}.png`);
     const source = path.join(sourceDirectory, painting.file);
+    const bannerPath = path.join(projectDirectory, "src/assets/images/banners", `${painting.name}.webp`);
     await sharp(source)
       .rotate()
       .extract(painting.crop)
@@ -93,13 +94,19 @@ try {
       path.join(projectDirectory, ".agents/skills/astro-image-optimization/scripts/optimize-image.ts"),
       preparedImage,
       "--out",
-      path.join(projectDirectory, "src/assets/images/banners", `${painting.name}.webp`),
+      bannerPath,
       "--json",
     ]);
 
     if (result.exitCode !== 0) {
       throw new Error(result.stderr.toString());
     }
+
+    await sharp(bannerPath)
+      .resize(1200, 630, { fit: "contain", background: "#121212" })
+      .jpeg({ quality: 82, mozjpeg: true })
+      .toFile(path.join(projectDirectory, "src/assets/images/social", `${painting.name}.jpg`));
+
     process.stdout.write(result.stdout);
   }
 } finally {

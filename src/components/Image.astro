@@ -67,9 +67,11 @@ const aspectStyle =
 const interactiveMainImageClass =
   "cursor-zoom-in outline-none transition-transform duration-200 hover:scale-[1.01] focus-visible:ring-2 focus-visible:ring-shark-700/60 focus-visible:ring-offset-2 focus-visible:ring-offset-ivory dark:focus-visible:ring-ivory/60 dark:focus-visible:ring-offset-shark-950";
 
-const mainImgClass = thumbhash
-  ? `relative z-10 h-auto w-full opacity-0 transition-opacity duration-500 ${interactiveMainImageClass}`
-  : interactiveMainImageClass;
+const mainImgClass = [
+  thumbhash && "relative z-10 h-auto w-full",
+  thumbhash && loading !== "eager" && "opacity-0 transition-opacity duration-500",
+  interactiveMainImageClass,
+].filter(Boolean).join(" ");
 
 const mainOnLoad = thumbhash
   ? [

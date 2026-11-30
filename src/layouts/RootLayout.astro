@@ -6,21 +6,11 @@ import NavbarReact from "@components/Navbar.react";
 import TetrisLauncher from "@components/Tetris/TetrisLauncher";
 import ImageViewer from "@components/ImageViewer";
 import { ClientRouter } from "astro:transitions";
+import type { ComponentProps } from "astro/types";
 
-interface Props {
-  title: string;
-  description?: string;
-  ogTitle?: string;
-  ogDescription?: string;
-  url?: string;
-  publishedTime?: string;
-  updatedTime?: string;
-  image?: string;
-  type?: string;
-  noIndex?: boolean;
-}
+type Props = ComponentProps<typeof Seo>;
 
-const { title, ...seoProps } = Astro.props as Props;
+const { title, ...seoProps } = Astro.props;
 const pageUrl = seoProps.url ?? Astro.url?.pathname ?? "/";
 const siteUrl = (Astro.site ?? new URL("https://maybelucas.com")).toString();
 const structuredData = JSON.stringify([
