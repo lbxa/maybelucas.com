@@ -4,6 +4,22 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 
+const bannerWidth = 1400;
+const bannerHeight = 350;
+const previewWidth = 1200;
+const previewHeight = 630;
+const previewCropWidth = Math.round(bannerHeight * previewWidth / previewHeight);
+
+// Align the share crops with the paintings' focal points.
+const previewCropAlignment: Record<string, number | undefined> = {
+  orion: 0.92,
+  apollo: 0.4,
+  minerva: 0.7,
+  diogenes: 0.88,
+  "ulysses-and-the-sirens": 0.7,
+  "funeral-of-patroclus": 0.61,
+};
+
 const sourceDirectory = process.argv[2];
 if (!sourceDirectory) {
   throw new Error("Usage: bun scripts/prepare-painting-banners.ts <source-directory> [painting-name ...]");
@@ -85,7 +101,7 @@ try {
       .rotate()
       .extract(painting.crop)
       // Smaller sources are resampled to match the shared resolution.
-      .resize(1400, 350)
+      .resize(bannerWidth, bannerHeight)
       .png()
       .toFile(preparedImage);
 
@@ -102,8 +118,11 @@ try {
       throw new Error(result.stderr.toString());
     }
 
+    const alignment = previewCropAlignment[painting.name] ?? 0.5;
+    const left = Math.round((bannerWidth - previewCropWidth) * alignment);
     await sharp(bannerPath)
-      .resize(1200, 630, { fit: "contain", background: "#121212" })
+      .extract({ left, top: 0, width: previewCropWidth, height: bannerHeight })
+      .resize(previewWidth, previewHeight, { fit: "cover" })
       .jpeg({ quality: 82, mozjpeg: true })
       .toFile(path.join(projectDirectory, "src/assets/images/social", `${painting.name}.jpg`));
 

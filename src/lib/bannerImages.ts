@@ -87,7 +87,7 @@ export const bannerImages = {
   lastSupper: {
     src: lastSupperImage,
     preview: lastSupperPreview,
-    alt: "Jesus sits calmly at the centre of a long table as the twelve apostles lean together and gesture around him",
+    alt: "Jesus sits calmly at the centre of a long table as apostles lean together and gesture around him",
     caption: "The Last Supper, Leonardo da Vinci, 1495–1498. Jesus announces that one of his disciples will betray him, setting off a wave of startled gestures and questions around the table. This detail preserves all thirteen figures, with Jesus’s stillness at the centre of the apostles’ agitation. The mural is in Santa Maria delle Grazie, Milan.",
     captionSourceHref: "https://cenacolovinciano.org/en/museum/the-works/the-last-supper-leonardo-da-vinci-1452-1519/",
     captionSourceLabel: "Museo del Cenacolo Vinciano",
