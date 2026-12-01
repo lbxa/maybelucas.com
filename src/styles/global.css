@@ -410,6 +410,8 @@ th {
 
 /* Keep display math at the same base size as inline math in surrounding copy. */
 .blog-content .katex-display {
+  /* Keep KaTeX’s absolutely positioned MathML inside the equation scroller. */
+  position: relative;
   font-size: var(--content-math-base-size);
   max-width: 100%;
   overflow-x: auto;

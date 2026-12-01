@@ -99,7 +99,7 @@ In continuous spaces $\argmax_{a \in \mathcal{A}} Q^\pi(s, a)$ is tractable only
 
 Most real world problems (especially robotics) unfortunately suffer from the curse of dimensionality with extremely large continuous action spaces of torque control, action controls and gripper commands. State spaces are likewise high dimensional and continuous, spanning joint angles and velocities, torques, motor currents and other sensor readings.
 
-It’s always easier to grok compute limits with real examples. A typical Q-table takes up $|\mathcal{S}| |\mathcal{A}| \times \texttt{dsize}$ bytes of memory where $\texttt{dsize} = 4$ bytes if you’re using single precision floats. An indoor mobile navigator operating in a 100 x 100 m workspace with a 0.1 m discretisation per cell has a total state space of $1000\times 1000 = 10^6$ cells. Even before adding orientation and speed the Q-table already needs $10^6$ rows. Now add 6 actions and your total memory footprint is $6\times 10^6 \times 4 \texttt{ bytes} = 24 \texttt{ MB}$. What happens when we add a $z$-axis (discretised the same) for a new 100 x 100 x 100 m workspace for a drone? That’s $24$ GB. As you can see this does not scale well, especially on embedded hardware that often has significant compute limits.
+It’s always easier to grok compute limits with real examples. A typical Q-table takes up $|\mathcal{S}| |\mathcal{A}| \times \texttt{dsize}$ bytes of memory where $\texttt{dsize} = 4$ bytes if you’re using single precision floats. An indoor mobile navigator operating in a 100 x 100 m workspace with a 0.1 m discretisation per cell has a total state space of $1000\times 1000 = 10^6$ cells. Even before adding orientation and speed the Q-table already needs $10^6$ rows. Now add 6 actions and your total memory footprint is $6\times 10^6 \times 4 \texttt{ bytes} = 24 \texttt{ MB}.$ What happens when we add a $z$-axis (discretised the same) for a new 100 x 100 x 100 m workspace for a drone? That’s $24$ GB. As you can see this does not scale well, especially on embedded hardware that often has significant compute limits.
 
 Hence why pure  $\arg\max_a Q^\pi(s,a)$ is often impractical, motivating other methods like actor-critic and deterministic policy gradients; I’ll cover when to use value-based methods (SARSA, Q-learning, DQN) in a separate post; they’re still useful.
 
@@ -204,7 +204,7 @@ $$
 1. $\sum_{t=0}^\infty r_{t}$ total reward for the trajectory
 2. $\sum_{t'=t}^\infty r_{t'}$ reward following action $a_t$
 3. $\sum_{t'=t}^\infty r_{t'} - b(s_t)$ baselined version of (2)
-4. $Q^{\pi}(s_t,a_t) = \mathbb E_{\substack{s_{t+1}:\infin, a_{t+1}:\infin}}\left[
+4. $Q^{\pi}(s_t,a_t) = \mathbb E_{\substack{s_{t+1}:\infin, a_{t+1}:\infin}}\allowbreak\left[
 \sum_{l=0}^{\infin}r_{t+l}
 \right]$ state-action value function
 5. $A^\pi(s_t,a_t) = Q^{\pi}(s_t,a_t) - V^{\pi}(s_t)$  advantage function
