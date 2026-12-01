@@ -1,0 +1,154 @@
+html:has(.image-viewer[open]), body:has(.image-viewer[open]) { overflow: hidden; }
+
+.image-viewer {
+  color-scheme: light;
+  --viewer-paper: light-dark(#faf9f7, #202020);
+  --viewer-mat: light-dark(#efeeeb, #171717);
+  --viewer-ink: light-dark(#252522, #f2f1ed);
+  --viewer-muted: light-dark(#5d5e58, #bdbdb5);
+  --viewer-line: color-mix(in srgb, var(--viewer-ink) 17%, transparent);
+  --viewer-gutter: clamp(0.75rem, 2.5vmin, 2rem);
+  position: fixed;
+  inset: 0;
+  width: min(76rem, calc(100% - 3rem));
+  --frame-limit: min(56rem, calc(100dvh - 3rem - 2px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  color: var(--viewer-ink);
+  background: var(--viewer-paper);
+  border: 1px solid var(--viewer-line);
+  border-radius: 1.25rem;
+  box-shadow: 0 24px 90px #0004;
+}
+
+html.dark .image-viewer { color-scheme: dark; }
+.image-viewer::backdrop { background: rgb(15 15 14 / 70%); backdrop-filter: blur(10px); }
+.viewer-frame {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  max-height: var(--frame-limit);
+}
+
+.viewer-stage {
+  container-type: size;
+  display: flex;
+  min-height: 0;
+  height: max(min(13rem, 35dvh), calc(min(var(--photo-width, 100cqw), 100cqw - 2 * var(--viewer-gutter)) / var(--photo-ratio, 1.5) + 2 * var(--viewer-gutter)));
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--viewer-mat);
+}
+
+.viewer-photo {
+  /* Fit within both axes first. Zoom changes layout size so every edge can be scrolled into view. */
+  --fit-width: min(var(--photo-width, 100cqw), 100cqw - 2 * var(--viewer-gutter),
+    (100cqh - 2 * var(--viewer-gutter)) * var(--photo-ratio, 1));
+  flex: none;
+  width: calc(var(--fit-width) * var(--viewer-zoom));
+  max-width: none;
+  height: auto;
+  align-self: flex-start;
+  margin: auto;
+  user-select: none;
+  box-shadow: 0 1px 4px #0002, 0 10px 30px #0001;
+}
+
+.viewer-footer {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 0.875rem clamp(1rem, 2vw, 2rem);
+  border-top: 1px solid var(--viewer-line);
+}
+
+.viewer-caption {
+  flex: 1;
+  min-width: 0;
+  max-height: 20dvh;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+
+.viewer-caption p {
+  max-width: 80ch;
+  margin: 0;
+  font: 400 0.9375rem/1.5 Signifier, Georgia, serif;
+}
+
+.viewer-caption a {
+  display: inline-block;
+  color: var(--viewer-muted);
+  font-size: 0.8125rem;
+  text-underline-offset: 0.18em;
+}
+
+.viewer-caption p + a { margin-top: 0.3rem; }
+.viewer-caption a:hover { color: var(--viewer-ink); }
+.viewer-controls, .viewer-zoom { display: flex; align-items: center; }
+.viewer-controls { flex: none; gap: 0.5rem; }
+.viewer-zoom, .viewer-close {
+  background: color-mix(in srgb, var(--viewer-ink) 4%, var(--viewer-paper));
+  border: 1px solid var(--viewer-line);
+  border-radius: 999px;
+}
+
+.viewer-controls button {
+  display: inline-grid;
+  place-items: center;
+  place-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border-radius: 999px;
+}
+
+.viewer-fit {
+  grid-auto-flow: column;
+  gap: 0.375rem;
+  width: 5rem;
+  font: 500 0.75rem/1 ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.viewer-icon, .viewer-icon svg {
+  display: block;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.viewer-icon [stroke] { stroke: currentColor; vector-effect: non-scaling-stroke; }
+.viewer-controls button:disabled { opacity: 0.35; }
+.image-viewer :focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+
+@media (hover: hover) {
+  .viewer-controls button:enabled:hover { background: color-mix(in srgb, var(--viewer-ink) 10%, var(--viewer-paper)); }
+}
+
+@media (max-width: 639px) {
+  .image-viewer {
+    --frame-limit: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    width: calc(100% - 1rem);
+    border-radius: 1rem;
+  }
+  .viewer-footer {
+    flex-direction: column;
+    gap: 0.875rem;
+    padding: 0.875rem max(1rem, env(safe-area-inset-right)) max(0.875rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  }
+  .viewer-caption { flex: none; width: 100%; max-height: 22dvh; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .image-viewer[open] { animation: viewer-open 150ms ease-out; }
+  @keyframes viewer-open {
+    from { opacity: 0; transform: translateY(0.3rem); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

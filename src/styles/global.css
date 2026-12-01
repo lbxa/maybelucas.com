@@ -147,10 +147,6 @@
   --content-math-base-size: 1rem;
 }
 
-.post-content {
-  --content-math-base-size: 1.125rem;
-}
-
 .problem-content {
   --content-math-base-size: 1rem;
 }
@@ -407,10 +403,6 @@ th {
 }
 
 @media (min-width: 768px) {
-  .post-content {
-    --content-math-base-size: 1.25rem;
-  }
-
   .problem-content {
     --content-math-base-size: 1.125rem;
   }

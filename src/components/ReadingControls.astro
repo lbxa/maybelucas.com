@@ -1,0 +1,148 @@
+---
+import dayjs from "dayjs";
+import TextFont from "@hugeicons/static/icons/text-font.svg";
+import ArrowDown from "@hugeicons/static/icons/arrow-down-01.svg";
+import ArrowUp from "@hugeicons/static/icons/arrow-up-01.svg";
+import Close from "@hugeicons/static/icons/cancel-01.svg";
+import Minus from "@hugeicons/static/icons/minus-sign.svg";
+import Plus from "@hugeicons/static/icons/plus-sign.svg";
+import ReadingTime from "@components/ReadingTime.astro";
+import WordCount from "@components/WordCount.astro";
+import "@/styles/reading.css";
+
+interface Props {
+  content: string;
+  date: Date;
+}
+
+const { content, date } = Astro.props;
+const themes = ["Original", "Quiet", "Paper", "Bold", "Calm", "Focus"];
+---
+
+<div class="reading-bar font-sans">
+  <div class="flex flex-col gap-1">
+    <time datetime={date.toISOString()} class="font-serif text-lg leading-tight">
+      {dayjs(date).format("MMMM D, YYYY")}
+    </time>
+    <div class="reading-stats flex flex-wrap items-center gap-x-2 font-mono text-xs">
+      <ReadingTime content={content} />
+      <span aria-hidden="true">·</span>
+      <WordCount content={content} />
+    </div>
+  </div>
+  <button type="button" class="reader-trigger" popovertarget="reading-settings" hidden>
+    <TextFont class="size-5" aria-hidden="true" focusable="false" />
+    <span class="reader-trigger-label">Reading settings</span>
+    <ArrowDown class="reader-expand size-4" aria-hidden="true" focusable="false" />
+    <ArrowUp class="reader-collapse size-4" aria-hidden="true" focusable="false" />
+  </button>
+
+  <div id="reading-settings" class="reader-panel" popover="auto" role="region" aria-labelledby="reader-title">
+    <div class="mb-4 flex items-center justify-between gap-4">
+      <h2 id="reader-title" class="m-0 font-serif text-2xl leading-tight">Reading settings</h2>
+      <button type="button" class="reader-close" aria-label="Close reading settings" popovertarget="reading-settings" popovertargetaction="hide">
+        <Close class="size-5" aria-hidden="true" focusable="false" />
+      </button>
+    </div>
+    <div class="reader-setting">
+      <span id="reader-size-label">Font size</span>
+      <div class="reader-stepper" role="group" aria-labelledby="reader-size-label">
+        <button type="button" data-size-step="-10" aria-label="Decrease font size">
+          <Minus class="size-5" aria-hidden="true" focusable="false" />
+        </button>
+        <output aria-label="Font size" class="font-mono text-xs">100%</output>
+        <button type="button" data-size-step="10" aria-label="Increase font size">
+          <Plus class="size-5" aria-hidden="true" focusable="false" />
+        </button>
+      </div>
+    </div>
+    <div class="reader-setting">
+      <span id="reader-font-label">Typeface</span>
+      <div class="reader-fonts" role="radiogroup" aria-labelledby="reader-font-label">
+        {["Sans", "Serif"].map((font) => (
+          <label>
+            <input class="sr-only" type="radio" name="reader-font" value={font} checked={font === "Sans"} />
+            <span class:list={[font === "Serif" ? "font-serif" : "font-sans"]}>{font}</span>
+          </label>
+        ))}
+      </div>
+    </div>
+    <fieldset class="reader-themes">
+      <legend>Theme</legend>
+      <div class="grid grid-cols-3 gap-2">
+        {themes.map((theme) => (
+          <label class="reader-swatch" data-reader-theme={theme}>
+            <input class="sr-only" type="radio" name="reader-theme" value={theme} checked={theme === "Original"} />
+            <span class="reader-sample font-serif" aria-hidden="true">Aa</span>
+            <span class="reader-theme-name">{theme}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  </div>
+</div>
+
+<script>
+  function setupReadingControls() {
+    const bar = document.querySelector<HTMLElement>(".reading-bar");
+    const prose = document.querySelector<HTMLElement>(".post-content");
+    const trigger = bar?.querySelector<HTMLButtonElement>(".reader-trigger");
+    const output = bar?.querySelector("output");
+    if (!bar || !prose || !trigger || !output) return;
+
+    const radios = bar.querySelectorAll<HTMLInputElement>('input[type="radio"]');
+    const steps = bar.querySelectorAll<HTMLButtonElement>("[data-size-step]");
+    const storageKey = "writing.readingPreferences";
+    let size = 100;
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+      if (saved) {
+        if (Number.isInteger(saved.size) && saved.size >= 80 && saved.size <= 150 && saved.size % 10 === 0) {
+          size = saved.size;
+        }
+        for (const radio of radios) {
+          const value = radio.name === "reader-font" ? saved.font : saved.theme;
+          if (radio.value === value) radio.checked = true;
+        }
+      }
+    } catch {
+      // Storage can be unavailable or contain an old preference.
+    }
+
+    const applyPreferences = () => {
+      const font = bar.querySelector<HTMLInputElement>('[name="reader-font"]:checked')?.value ?? "Sans";
+      const theme = bar.querySelector<HTMLInputElement>('[name="reader-theme"]:checked')?.value ?? "Original";
+      document.body.dataset.readerTheme = theme;
+      prose.classList.toggle("font-serif", font === "Serif");
+      prose.style.setProperty("--reader-scale", String(size / 100));
+      output.value = size + "%";
+      for (const step of steps) {
+        const next = size + Number(step.dataset.sizeStep);
+        step.disabled = next < 80 || next > 150;
+      }
+      return { font, theme, size };
+    };
+
+    function savePreferences() {
+      const preferences = applyPreferences();
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(preferences));
+      } catch {
+        // The current page still honours the selection without storage.
+      }
+    }
+
+    for (const step of steps) {
+      step.addEventListener("click", () => {
+        size += Number(step.dataset.sizeStep);
+        savePreferences();
+      });
+    }
+    bar.addEventListener("change", savePreferences);
+    applyPreferences();
+    trigger.hidden = false;
+  }
+
+  document.addEventListener("astro:page-load", setupReadingControls);
+</script>

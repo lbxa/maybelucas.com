@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "hugeicons": {
+      "source": "hugeicons/hugeicons",
+      "commit": "d7eb0146df4b7bf28133ea88c33601986b952000",
+      "sourceType": "github",
+      "skillPath": "skills/hugeicons/SKILL.md",
+      "computedHash": "b029d0440180f3435eeb161ca82ac1100e42ea1ec1e4515bb7837d9207618f1a"
+    }
+  }
+}

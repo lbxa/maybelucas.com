@@ -1,5 +1,9 @@
-import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js";
-import { Portal } from "solid-js/web";
+import { createSignal, onCleanup, onMount, Show } from "solid-js";
+import closeIcon from "@hugeicons/static/icons/cancel-01.svg?raw";
+import fitIcon from "@hugeicons/static/icons/fit-to-screen.svg?raw";
+import minusIcon from "@hugeicons/static/icons/minus-sign.svg?raw";
+import plusIcon from "@hugeicons/static/icons/plus-sign.svg?raw";
+import "@/styles/image-viewer.css";
 
 interface ViewerState {
   src: string;
@@ -14,255 +18,156 @@ const MIN_SCALE = 0.75;
 const MAX_SCALE = 3;
 const SCALE_STEP = 0.25;
 
-const controlButtonClass =
-  "cursor-pointer rounded-md border border-shark-950/15 px-2 py-1 text-shark-700 transition-colors hover:bg-shark-950/10 disabled:cursor-not-allowed disabled:opacity-40 dark:border-ivory/15 dark:text-shark-200 dark:hover:bg-ivory/10";
-
-function clampScale(nextScale: number): number {
-  return Math.min(MAX_SCALE, Math.max(MIN_SCALE, Number(nextScale.toFixed(2))));
-}
-
-function getTriggerFromTarget(target: EventTarget | null): HTMLImageElement | null {
-  if (!(target instanceof Element)) return null;
-
-  const trigger = target.closest(TRIGGER_SELECTOR);
-  return trigger instanceof HTMLImageElement ? trigger : null;
-}
-
-function getTriggerFromActiveElement(): HTMLImageElement | null {
-  if (typeof document === "undefined") return null;
-  return getTriggerFromTarget(document.activeElement);
-}
-
 function extractViewerState(image: HTMLImageElement): ViewerState | null {
   const src = image.currentSrc || image.src;
   if (!src) return null;
-
-  const alt = image.dataset.imageViewerAlt ?? image.alt ?? "";
-  const caption = image.dataset.imageViewerCaption?.trim() || undefined;
-  const captionSourceHref =
-    image.dataset.imageViewerCaptionSourceHref?.trim() || undefined;
-  const captionSourceLabel =
-    image.dataset.imageViewerCaptionSourceLabel?.trim() || undefined;
-
-  return { src, alt, caption, captionSourceHref, captionSourceLabel };
+  return {
+    src,
+    alt: image.dataset.imageViewerAlt ?? image.alt,
+    caption: image.dataset.imageViewerCaption?.trim(),
+    captionSourceHref: image.dataset.imageViewerCaptionSourceHref?.trim(),
+    captionSourceLabel: image.dataset.imageViewerCaptionSourceLabel?.trim() || "Source",
+  };
 }
 
 export default function ImageViewer() {
-  const [viewerState, setViewerState] = createSignal<ViewerState | null>(null);
-  const [isOpen, setIsOpen] = createSignal(false);
-  const [isVisible, setIsVisible] = createSignal(false);
+  const [image, setImage] = createSignal<ViewerState>();
   const [zoom, setZoom] = createSignal(1);
+  let dialog!: HTMLDialogElement;
+  let stage!: HTMLDivElement;
+  let photo: HTMLImageElement | undefined;
+  let closeButton!: HTMLButtonElement;
+  let opener: HTMLImageElement | undefined;
 
-  let openerRef: HTMLElement | null = null;
-  let closeButtonRef: HTMLButtonElement | undefined;
-  let closeTimeoutId: number | undefined;
+  function sizeFrameFrom(photo: HTMLImageElement) {
+    if (!photo.naturalHeight) {
+      dialog.style.removeProperty("--photo-width");
+      dialog.style.removeProperty("--photo-ratio");
+      return;
+    }
+    dialog.style.setProperty("--photo-width", photo.naturalWidth + "px");
+    dialog.style.setProperty("--photo-ratio", String(photo.naturalWidth / photo.naturalHeight));
+  }
 
-  const clearCloseTimeout = () => {
-    if (closeTimeoutId === undefined) return;
-    window.clearTimeout(closeTimeoutId);
-    closeTimeoutId = undefined;
-  };
+  function openFromTrigger(event: Event) {
+    if (dialog.open || !(event.target instanceof HTMLImageElement)
+      || !event.target.matches(TRIGGER_SELECTOR)) return;
 
-  const openFromImage = (image: HTMLImageElement) => {
-    const nextState = extractViewerState(image);
-    if (!nextState) return;
-
-    openerRef = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    clearCloseTimeout();
-    setViewerState(nextState);
+    const next = extractViewerState(event.target);
+    if (!next) return;
+    event.preventDefault();
+    opener = event.target;
+    sizeFrameFrom(opener);
     setZoom(1);
-    setIsOpen(true);
-    requestAnimationFrame(() => setIsVisible(true));
-  };
+    setImage(next);
+    dialog.showModal();
+    closeButton.focus({ preventScroll: true });
+  }
 
-  const closeViewer = () => {
-    if (!isOpen()) return;
+  function changeZoom(value: number) {
+    const next = Math.max(MIN_SCALE, Math.min(MAX_SCALE, value));
+    if (next === zoom() || !photo) return;
 
-    setIsVisible(false);
-    clearCloseTimeout();
-    closeTimeoutId = window.setTimeout(() => {
-      setIsOpen(false);
-      setViewerState(null);
-      setZoom(1);
-      openerRef?.focus();
-      openerRef = null;
-      closeTimeoutId = undefined;
-    }, 200);
-  };
+    // Keep the point under the centre of the viewport in place as the image grows.
+    const before = photo.getBoundingClientRect();
+    const bounds = stage.getBoundingClientRect();
+    const cx = bounds.left + stage.clientWidth / 2;
+    const cy = bounds.top + stage.clientHeight / 2;
+    setZoom(next);
+    if (!before.width || !before.height) return;
+    const after = photo.getBoundingClientRect();
+    stage.scrollBy({
+      left: after.left + (cx - before.left) * after.width / before.width - cx,
+      top: after.top + (cy - before.top) * after.height / before.height - cy,
+    });
+  }
 
-  const increaseZoom = () => {
-    setZoom((current) => clampScale(current + SCALE_STEP));
-  };
-
-  const decreaseZoom = () => {
-    setZoom((current) => clampScale(current - SCALE_STEP));
-  };
-
-  const resetZoom = () => {
-    setZoom(1);
-  };
-
-  const zoomPercent = () => `${Math.round(zoom() * 100)}%`;
+  function handleViewerKey(event: KeyboardEvent) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    switch (event.key) {
+      case "+": case "=": changeZoom(zoom() + SCALE_STEP); break;
+      case "-": changeZoom(zoom() - SCALE_STEP); break;
+      case "0": changeZoom(1); break;
+      default: return;
+    }
+    event.preventDefault();
+  }
 
   onMount(() => {
-    const handleDocumentClick = (event: MouseEvent) => {
-      const trigger = getTriggerFromTarget(event.target);
-      if (!trigger) return;
-
-      event.preventDefault();
-      openFromImage(trigger);
-    };
-
-    const handleDocumentKeydown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && isOpen()) {
-        event.preventDefault();
-        closeViewer();
-        return;
-      }
-
-      if (event.key !== "Enter" && event.key !== " ") return;
-
-      const trigger = getTriggerFromActiveElement();
-      if (!trigger) return;
-
-      event.preventDefault();
-      openFromImage(trigger);
-    };
-
-    document.addEventListener("click", handleDocumentClick);
-    document.addEventListener("keydown", handleDocumentKeydown);
-
-    onCleanup(() => {
-      document.removeEventListener("click", handleDocumentClick);
-      document.removeEventListener("keydown", handleDocumentKeydown);
-      clearCloseTimeout();
-    });
-  });
-
-  createEffect(() => {
-    if (typeof document === "undefined") return;
-    if (!isOpen()) return;
-
-    const html = document.documentElement;
-    const body = document.body;
-    const previousHtmlOverflow = html.style.overflow;
-    const previousBodyOverflow = body.style.overflow;
-
-    html.style.overflow = "hidden";
-    body.style.overflow = "hidden";
-
-    onCleanup(() => {
-      html.style.overflow = previousHtmlOverflow;
-      body.style.overflow = previousBodyOverflow;
-    });
-  });
-
-  createEffect(() => {
-    if (!isOpen()) return;
-    requestAnimationFrame(() => closeButtonRef?.focus());
+    const controller = new AbortController();
+    const { signal } = controller;
+    document.addEventListener("click", openFromTrigger, { signal });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") openFromTrigger(event);
+    }, { signal });
+    document.addEventListener("astro:before-swap", () => {
+      opener = undefined;
+      if (dialog.open) dialog.close();
+    }, { signal });
+    onCleanup(() => controller.abort());
   });
 
   return (
-    <Show when={isOpen()}>
-      <Show when={viewerState()}>
-        {(state) => (
-          <Portal>
-            <div
-              class="fixed inset-0 z-[10000] transition-opacity duration-200 ease-out"
-              style={{ opacity: isVisible() ? "1" : "0" }}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Image viewer"
-            >
-              <button
-                type="button"
-                class="absolute inset-0 h-full w-full cursor-default bg-shark-950/75 backdrop-blur-md"
-                aria-label="Close image viewer"
-                onClick={closeViewer}
-              />
-              <div class="pointer-events-none relative z-10 flex h-dvh w-full items-center justify-center p-md md:p-xl">
-                <section class="pointer-events-auto flex h-full w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-shark-950/10 bg-ivory/90 shadow-2xl backdrop-blur-xl dark:border-ivory/10 dark:bg-shark-950/90">
-                  <header class="border-b border-shark-950/10 px-md py-sm dark:border-ivory/10 md:px-lg">
-                    <div class="flex justify-end gap-xs font-mono text-xs">
-                      <button
-                        type="button"
-                        class={controlButtonClass}
-                        onClick={decreaseZoom}
-                        disabled={zoom() <= MIN_SCALE}
-                        aria-label="Zoom out"
-                      >
-                        -
-                      </button>
-                      <button
-                        type="button"
-                        class={controlButtonClass}
-                        onClick={resetZoom}
-                        aria-label="Reset zoom"
-                      >
-                        {zoomPercent()}
-                      </button>
-                      <button
-                        type="button"
-                        class={controlButtonClass}
-                        onClick={increaseZoom}
-                        disabled={zoom() >= MAX_SCALE}
-                        aria-label="Zoom in"
-                      >
-                        +
-                      </button>
-                      <button
-                        ref={(element) => {
-                          closeButtonRef = element;
-                        }}
-                        type="button"
-                        class={controlButtonClass}
-                        onClick={closeViewer}
-                        aria-label="Close image viewer"
-                      >
-                        x
-                      </button>
-                    </div>
-                  </header>
-
-                  <div class="relative min-h-0 flex-1 overflow-auto bg-ivory/70 p-md dark:bg-shark-950/70 md:p-xl">
-                    <div class="flex min-h-full items-center justify-center">
-                      <img
-                        src={state().src}
-                        alt={state().alt}
-                        aria-describedby={state().caption || state().captionSourceHref ? "image-viewer-caption" : undefined}
-                        class="max-h-full max-w-full select-none rounded-lg object-contain shadow-xl transition-transform duration-150 ease-out"
-                        style={{
-                          transform: `scale(${zoom()})`,
-                          "transform-origin": "center center",
-                        }}
-                        draggable={false}
-                      />
-                    </div>
-                  </div>
-                  <Show when={state().caption || state().captionSourceHref}>
-                    <p id="image-viewer-caption" class="max-h-[35dvh] shrink-0 overflow-y-auto border-t border-shark-950/10 px-md py-md text-sm leading-relaxed break-words text-shark-700 dark:border-ivory/10 dark:text-shark-200 md:px-lg">
-                      {state().caption}
-                      <Show when={state().caption && state().captionSourceHref}>
-                        {" "}
-                      </Show>
-                      <Show when={state().captionSourceHref}>
-                        <a
-                          href={state().captionSourceHref}
-                          target="_blank"
-                          rel="noreferrer"
-                          class="font-medium underline underline-offset-2 transition-opacity hover:opacity-75"
-                        >
-                          {state().captionSourceLabel ?? "Source"}
-                        </a>
-                      </Show>
-                    </p>
-                  </Show>
-                </section>
-              </div>
+    <dialog
+      ref={dialog}
+      class="image-viewer"
+      aria-label="Image viewer"
+      onKeyDown={handleViewerKey}
+      onClick={(event) => { if (event.target === dialog) dialog.close(); }}
+      onClose={() => {
+        if (dialog.open) return;
+        setImage(undefined);
+        opener?.focus({ preventScroll: true });
+        opener = undefined;
+      }}
+    >
+      <div class="viewer-frame">
+        <div class="viewer-stage" ref={stage}>
+          <Show when={image()}>{(current) => (
+            <img
+              ref={photo}
+              src={current().src}
+              alt={current().alt}
+              aria-describedby={current().caption || current().captionSourceHref ? "image-viewer-caption" : undefined}
+              class="viewer-photo"
+              style={{ "--viewer-zoom": zoom() }}
+              onLoad={({ currentTarget }) => sizeFrameFrom(currentTarget)}
+              draggable={false}
+            />
+          )}</Show>
+        </div>
+        <footer class="viewer-footer">
+          <Show when={image()?.caption || image()?.captionSourceHref}>
+            <div id="image-viewer-caption" class="viewer-caption">
+              <Show when={image()?.caption}><p>{image()?.caption}</p></Show>
+              <Show when={image()?.captionSourceHref}>{(href) => (
+                <a href={href()} target="_blank" rel="noopener noreferrer">{image()?.captionSourceLabel}</a>
+              )}</Show>
             </div>
-          </Portal>
-        )}
-      </Show>
-    </Show>
+          </Show>
+          <div class="viewer-controls" role="group" aria-label="Image controls">
+            <div class="viewer-zoom">
+              <button type="button" onClick={() => changeZoom(zoom() - SCALE_STEP)} disabled={zoom() <= MIN_SCALE}
+                aria-label="Zoom out" title="Zoom out (−)" aria-keyshortcuts="-">
+                <span class="viewer-icon" aria-hidden="true" innerHTML={minusIcon} />
+              </button>
+              <button type="button" class="viewer-fit" onClick={() => changeZoom(1)}
+                aria-label={`Reset zoom to fit. Current zoom ${zoom() * 100}%`} title="Fit image to viewer (0)" aria-keyshortcuts="0">
+                <span class="viewer-icon" aria-hidden="true" innerHTML={fitIcon} />
+                <span>{zoom() * 100}%</span>
+              </button>
+              <button type="button" onClick={() => changeZoom(zoom() + SCALE_STEP)} disabled={zoom() >= MAX_SCALE}
+                aria-label="Zoom in" title="Zoom in (+)" aria-keyshortcuts="Plus =">
+                <span class="viewer-icon" aria-hidden="true" innerHTML={plusIcon} />
+              </button>
+            </div>
+            <button type="button" class="viewer-close" ref={closeButton} onClick={() => dialog.close()}
+              aria-label="Close image viewer" title="Close image viewer (Esc)">
+              <span class="viewer-icon" aria-hidden="true" innerHTML={closeIcon} />
+            </button>
+          </div>
+        </footer>
+      </div>
+    </dialog>
   );
 }

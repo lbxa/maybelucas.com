@@ -13,6 +13,7 @@
         "@astrojs/sitemap": "^3.7.6",
         "@astrojs/solid-js": "^5.1.3",
         "@astrojs/svelte": "^7.2.5",
+        "@hugeicons/static": "^0.1.5",
         "@nanostores/solid": "^1.1.1",
         "@types/three": "^0.187.0",
         "astro": "^5.18.2",
@@ -219,6 +220,8 @@
     "@esbuild/win32-ia32": ["@esbuild/win32-ia32@0.25.8", "", { "os": "win32", "cpu": "ia32" }, "sha512-hiGgGC6KZ5LZz58OL/+qVVoZiuZlUYlYHNAmczOm7bs2oE1XriPFi5ZHHrS8ACpV5EjySrnoCKmcbQMN+ojnHg=="],
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.25.8", "", { "os": "win32", "cpu": "x64" }, "sha512-cn3Yr7+OaaZq1c+2pe+8yxC8E144SReCQjN6/2ynubzYjvyqZjTXfQJpAcQpsdJq3My7XADANiYGHoFC69pLQw=="],
+
+    "@hugeicons/static": ["@hugeicons/static@0.1.5", "", {}, "sha512-2cTNa4sYUjJWjgko9wYTM54jjuHPv8f9nnkMI5vuhx31j2p3lsXP1fdlkTQDS1OVZp4iYn1KuO9FLDhGz58oIA=="],
 
     "@iconify/tools": ["@iconify/tools@5.0.14", "", { "dependencies": { "@cyberalien/svg-utils": "^1.2.19", "@iconify/types": "^2.0.0", "@iconify/utils": "^3.1.4", "fflate": "^0.8.3", "modern-tar": "^0.8.4", "pathe": "^2.0.3", "svgo": "^4.1.0" } }, "sha512-wJ4ZE3/HZh2iBqLwG+8FOMHe7CMJAJqwSXZSpPwMdj1gZM3Z4t2hbQMVw4Vm45oQ985qn0g89PUIcDEdKTheBA=="],
 
