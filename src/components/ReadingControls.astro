@@ -74,7 +74,7 @@ const themes = ["Original", "Quiet", "Paper", "Bold", "Calm", "Focus"];
           <label class="reader-swatch" data-reader-theme={theme}>
             <input class="sr-only" type="radio" name="reader-theme" value={theme} checked={theme === "Original"} />
             <span class="reader-sample font-serif" aria-hidden="true">Aa</span>
-            <span class="reader-theme-name">{theme}</span>
+            <span>{theme}</span>
           </label>
         ))}
       </div>
