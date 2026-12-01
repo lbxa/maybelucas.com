@@ -4,8 +4,6 @@ import TextFont from "@hugeicons/static/icons/text-font.svg";
 import ArrowDown from "@hugeicons/static/icons/arrow-down-01.svg";
 import ArrowUp from "@hugeicons/static/icons/arrow-up-01.svg";
 import Close from "@hugeicons/static/icons/cancel-01.svg";
-import Minus from "@hugeicons/static/icons/minus-sign.svg";
-import Plus from "@hugeicons/static/icons/plus-sign.svg";
 import ReadingTime from "@components/ReadingTime.astro";
 import WordCount from "@components/WordCount.astro";
 import "@/styles/reading.css";
@@ -48,11 +46,11 @@ const themes = ["Original", "Quiet", "Paper", "Bold", "Calm", "Focus"];
       <span id="reader-size-label">Font size</span>
       <div class="reader-stepper" role="group" aria-labelledby="reader-size-label">
         <button type="button" data-size-step="-10" aria-label="Decrease font size">
-          <Minus class="size-5" aria-hidden="true" focusable="false" />
+          <span class="text-base/none font-semibold" aria-hidden="true">A</span>
         </button>
         <output aria-label="Font size" class="font-mono text-xs">100%</output>
         <button type="button" data-size-step="10" aria-label="Increase font size">
-          <Plus class="size-5" aria-hidden="true" focusable="false" />
+          <span class="text-2xl/none font-semibold" aria-hidden="true">A</span>
         </button>
       </div>
     </div>

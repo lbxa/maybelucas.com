@@ -78,9 +78,9 @@ Tailwind with `darkMode: "selector"` (driven by `html.dark`). `tailwind.config.t
 
 `src/styles/global.css` (imported once by `RootLayout`) holds the reset, `@font-face` rules, print styles, the Tetris tetromino CSS variables, and — importantly — the `.blog-content` / `.content` / `.post-content` / `.problem-content` classes that style rendered MDX output. Prose typography lives there, so changes to how posts read usually belong in that file rather than in per-page classes.
 
-The blog reading controls import Stroke Rounded SVGs directly from `@hugeicons/static/icons/`. The glyphs inherit the control’s text colour. The “Aa” on each theme tile is a live type sample. [Text Font](https://hugeicons.com/icon/text-font), [Arrow Down](https://hugeicons.com/icon/arrow-down-01), [Arrow Up](https://hugeicons.com/icon/arrow-up-01), [Cancel](https://hugeicons.com/icon/cancel-01), [Minus](https://hugeicons.com/icon/minus-sign), [Plus](https://hugeicons.com/icon/plus-sign).
+The blog reading controls import Stroke Rounded SVGs directly from `@hugeicons/static/icons/`. The glyphs inherit the control’s text colour. The “Aa” on each theme tile is a live type sample. [Text Font](https://hugeicons.com/icon/text-font), [Arrow Down](https://hugeicons.com/icon/arrow-down-01), [Arrow Up](https://hugeicons.com/icon/arrow-up-01), [Cancel](https://hugeicons.com/icon/cancel-01).
 
-The image viewer uses the same Minus, Plus and Cancel icons. Its percentage button restores the fitted view and uses [Fit to Screen](https://hugeicons.com/icon/fit-to-screen).
+The image viewer uses the same Cancel icon alongside [Minus](https://hugeicons.com/icon/minus-sign) and [Plus](https://hugeicons.com/icon/plus-sign). Its percentage button restores the fitted view and uses [Fit to Screen](https://hugeicons.com/icon/fit-to-screen).
 
 ### Images
 
