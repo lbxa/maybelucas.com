@@ -1,0 +1,48 @@
+---
+title: “Why don’t airplanes have feathers?”
+author: Lucas
+date: 2026-12-02T20:26:15.388Z
+description: That’s how Yann LeCun answered my question on neural network complexity in our deep learning class at New York University.
+---
+
+import Image from '@components/Image.astro';
+import deepLearningLecture from '@/assets/images/blog/why-dont-airplanes-have-feathers/deep-learning-lecture.webp';
+import intelligenceSlide from '@/assets/images/blog/why-dont-airplanes-have-feathers/what-is-intelligence.webp';
+
+“Why don’t airplanes have feathers?”
+
+That’s how [Yann LeCun](https://en.wikipedia.org/wiki/Yann_LeCun) answered my question on neural network complexity in our deep learning class at New York University.
+
+I was curious as to whether designing artificial neurons with more biological complexity could produce more capable networks.
+
+A biological neuron can [process signals locally in its branches](https://pubmed.ncbi.nlm.nih.gov/15156147/), and there are hundreds of different species in our brains. A typical artificial neuron takes a weighted sum of its inputs, adds a bias and applies a nonlinearity.
+
+He replied, “Yes, neurons are complicated, and there’s more to uncover there, but why don’t airplanes have feathers?”
+
+Besides getting everyone to laugh, Yann brought up an excellent point about accidental complexity vs. essential complexity that echoes [Richard Sutton](https://en.wikipedia.org/wiki/Richard_S._Sutton)’s [Bitter Lesson](https://www.cs.utexas.edu/~eunsol/courses/data/bitter_lesson.pdf). As humans, we want anthropocentric approaches to solving problems because, well, we’re the home team. But every time we try to implement complex human processes in AI, they prove difficult to scale—and scalability is an absolute necessity.
+
+In his lecture, Yann was pointing out that greater complexity does not entail greater ideas. Neural networks are simple—neurons, layers, non-linearities, norms, residuals—that’s what makes them so effective.
+
+In practice, this Occam’s razor approach means trimming the complexity. It reminded me of an [interview](https://www.youtube.com/watch?v=srbQzrtfEvY&t=1572s) in which [Jim Simons](https://en.wikipedia.org/wiki/Jim_Simons) recalled pausing the Medallion Fund after it started underperforming. It had grown so complex that even [James Ax](https://en.wikipedia.org/wiki/James_Ax), who managed it, struggled to explain how it worked. After trimming the model down to its primitives, Simons revealed a weak trend-following strategy that over-indexed on market patterns. It took them 6 months to resume trading. The rest is history.
+
+Intelligence was never about gesturing complex explanations from simple observations but the inverse—distilling complex phenomena into simple explanations.
+
+<div class="mt-6 grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+  {[
+    { src: deepLearningLecture, alt: 'A lecturer addresses students in front of NYU’s “Deep Learning” title slide.', thumbhash: '96080e15025c797a7606a557968bc758aa508d07c6' },
+    { src: intelligenceSlide, alt: 'A lecturer stands at the podium beside a projected slide titled “What is Intelligence, Really?”', thumbhash: '10081205004667797707a978887d665867108c0c53' },
+  ].map(({ src, alt, thumbhash }) => (
+    <Image
+      src={src}
+      alt={alt}
+      thumbhash={thumbhash}
+      width={src.width}
+      height={src.height}
+      class="!my-0"
+      layout="constrained"
+      widths={[320, 640, src.width]}
+      sizes="(min-width: 640px) 320px, calc(100vw - 2rem)"
+      loading="lazy"
+    />
+  ))}
+</div>

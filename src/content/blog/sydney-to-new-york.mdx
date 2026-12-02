@@ -1,0 +1,61 @@
+---
+title: Moving to New York City
+author: Lucas
+date: 2026-10-12T22:00:40.142Z
+description: So instead of buying a house, I quit my job and applied to study in America.
+---
+
+import Image from '@components/Image.astro';
+import underTheDesk from '@/assets/images/blog/sydney-to-new-york/under-the-desk.webp';
+import nyuFlag from '@/assets/images/blog/sydney-to-new-york/nyu-flag.webp';
+import courantStudents from '@/assets/images/blog/sydney-to-new-york/courant-graduate-students.webp';
+import howToFly from '@/assets/images/blog/sydney-to-new-york/how-to-fly.webp';
+import washingtonSquare from '@/assets/images/blog/sydney-to-new-york/washington-square-park.webp';
+
+A few weeks ago I left Sydney and moved to New York City.
+
+I was on track for the Australian dream.
+
+Saved up for a house deposit with a shiny 6-figure job at a big company, all before my junior year. The next steps were clear, amass real estate until your biggest worry was how much vinaigrette to dot over your oysters.
+
+I didn’t want a conventional life.
+
+I picked up [Zero to One](https://en.wikipedia.org/wiki/Zero_to_One) by [Peter Thiel](https://en.wikipedia.org/wiki/Peter_Thiel) when I was 16. I didn’t know how to articulate my urge to build something huge until I discovered Peter’s idea of a building a creative monopoly on contrarian foundations. While everyone was sauntering from 1 to n, who was charting the path to the stars, cracking fusion or building general-purpose robots? Who was going from 0 to 1?
+
+So instead of buying a house, I quit my job and applied to study in America. Just like that, I snapped my fingers and my house deposit vanished to pay off a mathematics degree at NYU.
+
+I was all-in.
+
+The year prior to departing was insane. In a single month I went from borrowing money for rent to generating $7000 in revenue. I couldn’t have done without being surrounded by great friends who loved to build cool things. Shout out to [oNex](https://au.linkedin.com/company/onexhq) and [Jamie](https://au.linkedin.com/in/jamiegomel), [Shopstack](https://www.linkedin.com/company/shopstack-ai) before it was cool with [Leo](https://www.linkedin.com/in/leolavecky) and all of our fun side projects and hackathons [Jack D.](https://au.linkedin.com/in/jack-d-353279225). I’ll never forget our George Street balcony. If you need a third space to work in dm Jack!
+
+Thanks to my old colleagues [Robert Kopel](https://au.linkedin.com/in/robert-kopel), [Tom Pagram](https://au.linkedin.com/in/tom-pagram) and Brian Park, I learned everything from you guys. Thanks [Fred Schebesta](https://au.linkedin.com/in/fredschebesta) for being a true maverick and [Niki Scevak](https://au.linkedin.com/in/niki-scevak-15856) for great advice on problem selection. [Dr. Eric Lim](https://au.linkedin.com/in/erictklim) and [Sam Kirshner](https://au.linkedin.com/in/sam-kirshner-a14092200) you guys inspired me to choose a life where all I do is think. Thank you Gareth Ainsworth for amplifying my curiosity for maths during NCSS ‘18, [Will Midgley](https://au.linkedin.com/in/willmidgley) for being a great thesis advisor and Mrs Kapp for being the goat of Ext 2 Maths and supporting the [first ever maths club](/writing/xyz) at [Oakhill College](https://au.linkedin.com/school/oakhill-college/).
+
+Despite the debilitating [tall poppy syndrome](https://en.wikipedia.org/wiki/Tall_poppy_syndrome), Australia will always be home and I can’t wait to bring back all the stories from this adventure.
+
+To all Aussie builders out there reading this. Keep building things people want and put yourself out there. Luck is a function of surface area, so maximise your surface area and watch, you’ll start getting very lucky.
+
+The only way out of the tall poppy syndrome, is through it. Surround yourself with like-minds, attend talks, give talks, speak to a new random person everyday, win some hackathons. The world is your oyster, just go easy on the Vinaigrette!
+
+<div class="mt-6 grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+  {[
+    { src: underTheDesk, caption: 'Early morning in the office', alt: 'A person lying under a computer desk beside an open desktop tower.', thumbhash: '5e08060d02b0e848ab9ba37a769aa4b554800829ca' },
+    { src: nyuFlag, caption: 'NYU shines bright in Summer', alt: 'A purple NYU flag hangs above a sunlit New York street.', thumbhash: 'dcd6091d0471856f8848897768766688cfb2f82b7b' },
+    { src: courantStudents, caption: 'Courant grad school', alt: 'A person sits behind an NYU Courant table sign that reads “Graduate Students”.', thumbhash: '28290e0d0296786088477858799787685fa1f3d48c' },
+    { src: howToFly, caption: 'Learning to fly on the fly', alt: 'A helmeted pilot in a cockpit reads a book titled “How to Fly”.', thumbhash: '9fd7090f02738a8a9d7988bc64a58507768b764907988500' },
+    { src: washingtonSquare, caption: "NYU's gorgeous campus", alt: 'Washington Square Park seen from above, with the arch and Manhattan skyline beyond the trees.', thumbhash: '5af8111d0477878f77a88878778667878592506709' },
+  ].map(({ src, alt, caption, thumbhash }) => (
+    <Image
+      src={src}
+      alt={alt}
+      caption={caption}
+      thumbhash={thumbhash}
+      width={src.width}
+      height={src.height}
+      class="!my-0"
+      layout="constrained"
+      widths={[320, 640, src.width]}
+      sizes="(min-width: 640px) 320px, calc(100vw - 2rem)"
+      loading="lazy"
+    />
+  ))}
+</div>
