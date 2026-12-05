@@ -1,7 +1,6 @@
 ---
 import { getCollection, getEntry, render } from "astro:content";
 import ContentLayout from "@layouts/ContentLayout.astro";
-import Title from "@components/Title.astro";
 import ReadingControls from "@components/ReadingControls.astro";
 
 const { slug } = Astro.params;
@@ -66,7 +65,7 @@ export async function getStaticPaths() {
         ← Go back
       </a>
     </div>
-    <Title>{entry.data.title}</Title>
+    <h1 class="post-title">{entry.data.title}</h1>
     <ReadingControls content={entry.body ?? ""} date={publishedDate} />
   </header>
   <script type="application/ld+json" is:inline set:html={jsonLd} />
@@ -76,3 +75,19 @@ export async function getStaticPaths() {
     </div>
   </section>
 </ContentLayout>
+
+<style>
+  .post-title {
+    line-height: 1.14;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  @media screen {
+    .post-title {
+      /* Widen both sides equally while reserving space at the viewport edges. */
+      margin-inline: clamp(-4rem, calc(50% - 50vw + 1rem), 0px);
+      margin-block-end: clamp(2.5rem, calc(2rem + 2.5vw), 4.5rem);
+    }
+  }
+</style>
