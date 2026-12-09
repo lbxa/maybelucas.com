@@ -19,7 +19,7 @@ const { Content: WorksContent } = await render(works);
 </ContentLayout>
 
 <style>
-  .research-content :global(h2) {
+  .research-content :global(h2:where(:not(#interests))) {
     font: inherit;
     letter-spacing: inherit;
     margin: 0 0 1.25rem;
@@ -54,6 +54,24 @@ const { Content: WorksContent } = await render(works);
   .research-content :global(li > p + p) {
     margin-top: 0.375rem;
     font-size: 0.875rem;
+  }
+
+  .research-content :global(li:has(> .paper-thumbnail)) {
+    display: grid;
+    grid-template-columns: clamp(4rem, 14vw, 6.5rem) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    column-gap: clamp(0.875rem, 3vw, 1.25rem);
+  }
+
+  .research-content :global(.paper-thumbnail) {
+    grid-row: 1 / span 2;
+    margin: 0;
+  }
+
+  .research-content :global(.paper-thumbnail img) {
+    border-radius: 0.5rem;
+    box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 14%, transparent);
   }
 
   @media (min-width: 40rem) {
