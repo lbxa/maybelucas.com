@@ -129,16 +129,6 @@
   }
 }
 
-.blog-content a {
-  /* @apply text-sky-600 dark:text-sky-300; */
-  @apply text-blue-700 dark:text-blue-300;
-}
-
-.blog-content a:hover {
-  text-decoration-thickness: 2px;
-  opacity: 0.8;
-}
-
 .blog-content .math-nowrap {
   white-space: nowrap;
 }

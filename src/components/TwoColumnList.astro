@@ -13,34 +13,64 @@ interface Props {
 const { items } = Astro.props;
 ---
 
-<div class="w-full">
+<dl class="grid grid-cols-1 gap-x-lg gap-y-xs min-[32rem]:grid-cols-[minmax(25%,max-content)_1fr]">
   {
     items.map((item) => (
-      <div class="flex gap-4 py-3 md:gap-8 md:py-2">
-        <div class="min-w-[100px] md:min-w-[120px]">
+      <div
+        class:list={[
+          "project relative col-span-full -mx-md grid grid-cols-subgrid gap-y-xs rounded-lg p-md leading-snug",
+          item.url && "hover:bg-current/5 focus-within:bg-current/5",
+        ]}
+      >
+        <dt class="font-semibold tracking-tight">
           {item.url ? (
             <a
               href={item.url}
-              class="text-blue-500 hover:underline py-md"
+              class="project-link no-underline before:absolute before:inset-0 before:rounded-lg"
               target="_blank"
               rel="noopener noreferrer"
             >
               {item.left}
             </a>
           ) : (
-            <span>{item.left}</span>
+            item.left
           )}
-        </div>
-        <div class="flex flex-1 flex-col gap-xs">
+        </dt>
+        <dd class="text-pretty text-shark-900 dark:text-shark-200">
           <span set:html={item.right} />
           {item.subtitle ? (
             <span
-              class="text-sm font-normal leading-snug text-shark-600 dark:text-shark-300"
+              class="mt-xs block text-sm leading-snug text-shark-600 dark:text-shark-300"
               set:html={item.subtitle}
             />
           ) : null}
-        </div>
+        </dd>
       </div>
     ))
   }
-</div>
+</dl>
+
+<style>
+  .project-link:not(:hover, :focus-visible) {
+    color: inherit;
+  }
+
+  .project-link::after {
+    margin-left: 0.35em;
+    font-weight: 400;
+    opacity: 0.5;
+  }
+
+  .project-link:is(:hover, :focus-visible)::after {
+    opacity: 1;
+  }
+
+  /* Keep inline links above the project link’s full-row hit area. */
+  .project dd :global(a) {
+    position: relative;
+  }
+
+  .project dd :global(a)::after {
+    content: none;
+  }
+</style>

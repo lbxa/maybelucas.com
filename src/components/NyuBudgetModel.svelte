@@ -3412,7 +3412,7 @@
                       <span class="block font-semibold leading-snug text-[var(--nyu-budget-ink)] [overflow-wrap:anywhere]">{source.label}</span>
                     {:else}
                       <a
-                        class="block font-semibold leading-snug text-[var(--nyu-budget-ink)] underline decoration-[#c8d3dc] underline-offset-4 transition-colors hover:decoration-[var(--nyu-budget-ink)] [overflow-wrap:anywhere]"
+                        class="block font-semibold leading-snug transition-colors [overflow-wrap:anywhere]"
                         href={source.url}
                         target="_blank"
                         rel="noreferrer"

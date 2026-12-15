@@ -62,8 +62,7 @@ const { Content: WorksContent } = await render(works);
 
   .research-content :global(li:has(> .paper-thumbnail)) {
     display: grid;
-    grid-template-columns: clamp(4rem, 14vw, 6.5rem) minmax(0, 1fr);
-    align-items: start;
+    grid-template-columns: min(30%, 6.5rem) minmax(0, 1fr);
     column-gap: clamp(0.875rem, 3vw, 1.25rem);
   }
 
@@ -72,6 +71,10 @@ const { Content: WorksContent } = await render(works);
   }
 
   .research-content :global(.paper-thumbnail img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
     border-radius: 0.5rem;
     box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 14%, transparent);
   }

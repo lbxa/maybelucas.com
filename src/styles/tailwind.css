@@ -14,6 +14,17 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+
+  main a[href] {
+    @apply text-shark-600 dark:text-shark-300;
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-underline-offset: 0.2em;
+  }
+
+  main a[href]:is(:hover, :focus-visible) {
+    @apply text-blue-600 dark:text-blue-300;
+  }
 }
 
 @theme {

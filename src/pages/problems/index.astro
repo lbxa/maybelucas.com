@@ -51,7 +51,7 @@ const problemsByYear = problems.reduce(
             {problems.map((problem) => (
               <article class="mb-xl grid grid-cols-[minmax(0,1fr)_auto] gap-x-md gap-y-xs sm:gap-x-lg">
                 <a
-                  class="col-start-1 row-start-1 min-w-0 truncate no-underline hover:underline focus:underline visited:text-blue-700 dark:visited:text-blue-300"
+                  class="col-start-1 row-start-1 min-w-0 truncate"
                   href={"/problems/" + problem.id}
                 >
                   {problem.data.title.trim()}
