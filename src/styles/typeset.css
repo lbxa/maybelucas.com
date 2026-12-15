@@ -75,8 +75,6 @@
     }
   }
 
-  .typeset-reading[data-font="Sans"] { --typeset-font-body: var(--reader-sans); }
-  .typeset-reading[data-font="Serif"] { --typeset-font-body: var(--reader-serif); }
   .typeset-reading[data-leading="Tight"] { --typeset-leading: 1.55; }
   .typeset-reading[data-leading="Loose"] { --typeset-leading: 2.05; }
   .typeset-reading[data-flow="Tight"] { --typeset-flow: 0.75em; }

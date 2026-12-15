@@ -5,6 +5,8 @@ import ArrowDown from "@hugeicons/static/icons/arrow-down-01.svg";
 import Close from "@hugeicons/static/icons/cancel-01.svg";
 import Appearance from "@hugeicons/static/icons/dark-mode.svg";
 import Settings from "@hugeicons/static/icons/settings-01.svg";
+import TextAlignJustifyCenter from "@hugeicons/static/icons/text-align-justify-center.svg";
+import ParagraphSpacing from "@hugeicons/static/icons/paragraph-spacing.svg";
 import ReaderMenu from "@components/ReaderMenu.react";
 import ReadingTime from "@components/ReadingTime.astro";
 import WordCount from "@components/WordCount.astro";
@@ -35,5 +37,7 @@ const { content, date } = Astro.props;
     <Close slot="closeIcon" aria-hidden="true" focusable="false" />
     <Appearance slot="appearanceIcon" aria-hidden="true" focusable="false" />
     <Settings slot="settingsIcon" aria-hidden="true" focusable="false" />
+    <TextAlignJustifyCenter slot="lineHeightIcon" aria-hidden="true" focusable="false" preserveAspectRatio="none" />
+    <ParagraphSpacing slot="paragraphSpacingIcon" aria-hidden="true" focusable="false" preserveAspectRatio="none" />
   </ReaderMenu>
 </div>

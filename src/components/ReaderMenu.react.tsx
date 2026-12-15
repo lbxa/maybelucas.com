@@ -1,5 +1,6 @@
 /** @jsxImportSource react */
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Tooltip } from "@base-ui/react/tooltip";
 import { Button } from "@/components/ui/button.react";
 import { Separator } from "@/components/ui/separator.react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group.react";
@@ -11,7 +12,7 @@ const themes = ["Original", "Quiet", "Paper", "Bold", "Calm", "Focus"];
 const spacings = ["Tight", "Normal", "Loose"];
 const defaults = { size: 100, theme: "Original", font: "Auto", leading: "Normal", flow: "Normal" };
 const options: { key: "font" | "leading" | "flow"; label: string; choices: string[] }[] = [
-  { key: "font", label: "Typeface", choices: ["Auto", "Sans", "Serif"] },
+  { key: "font", label: "Typeface", choices: ["Auto", "Sans", "Serif", "Mono"] },
   { key: "leading", label: "Line height", choices: spacings },
   { key: "flow", label: "Paragraph spacing", choices: spacings },
 ];
@@ -42,11 +43,15 @@ interface ReaderIcons {
   closeIcon?: ReactNode;
   appearanceIcon?: ReactNode;
   settingsIcon?: ReactNode;
+  lineHeightIcon?: ReactNode;
+  paragraphSpacingIcon?: ReactNode;
 }
 
 export default function ReaderMenu(icons: ReaderIcons) {
   const [preferences, setPreferences] = useState(loadPreferences);
   const [customising, setCustomising] = useState(false);
+  const [spacingTooltip] = useState(() => Tooltip.createHandle<string>());
+  const panel = useRef<HTMLDivElement>(null);
   const customiseButton = useRef<HTMLButtonElement>(null);
   const selectedFont = useRef<HTMLButtonElement>(null);
   const dark = useDarkMode();
@@ -93,6 +98,7 @@ export default function ReaderMenu(icons: ReaderIcons) {
         {icons.chevron}
       </button>
       <div
+        ref={panel}
         id="reading-settings"
         className="reader-panel"
         popover="auto"
@@ -172,35 +178,59 @@ export default function ReaderMenu(icons: ReaderIcons) {
               Customise
             </Button>
           </div>
-          <div className="reader-controls" inert={!customising}>
-            <div className="reader-options">
-              {options.map(({ key, label, choices }) => (
-                <div key={key}>
-                  <div id={`reader-${key}`} className="mb-1 text-sm font-medium">{label}</div>
-                  <ToggleGroup
-                    aria-labelledby={`reader-${key}`}
-                    value={[preferences[key]]}
-                    onValueChange={([value]) => value && update({ [key]: value })}
-                  >
-                    {choices.map(choice => (
-                      <ToggleGroupItem
-                        key={choice}
-                        value={choice}
-                        ref={key === "font" && choice === font ? selectedFont : undefined}
-                      >
-                        {choice}
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                </div>
-              ))}
-            </div>
+          <div className="reader-controls reader-options" inert={!customising}>
+            {options.map(({ key, label, choices }) => (
+              <div key={key}>
+                <div id={`reader-${key}`} className="mb-1 text-sm font-medium">{label}</div>
+                <ToggleGroup
+                  className={key === "font" ? "reader-fonts" : "reader-spacing"}
+                  aria-labelledby={`reader-${key}`}
+                  value={[preferences[key]]}
+                  onValueChange={([value]) => value && update({ [key]: value })}
+                >
+                  {choices.map(choice => key === "font" ? (
+                    <ToggleGroupItem
+                      key={choice}
+                      value={choice}
+                      ref={choice === font ? selectedFont : undefined}
+                    >
+                      <span aria-hidden="true" className="reader-font-sample" data-font={choice}>Ag</span>
+                      {choice}
+                    </ToggleGroupItem>
+                  ) : (
+                    <Tooltip.Trigger
+                      key={choice}
+                      handle={spacingTooltip}
+                      payload={choice}
+                      delay={200}
+                      aria-label={choice}
+                      render={<ToggleGroupItem value={choice} data-spacing={choice} />}
+                    >
+                      {key === "leading" ? icons.lineHeightIcon : icons.paragraphSpacingIcon}
+                    </Tooltip.Trigger>
+                  ))}
+                </ToggleGroup>
+              </div>
+            ))}
             <div className="flex gap-2">
-              <Button variant="ghost" onClick={() => update(defaults)}>Reset to defaults</Button>
+              <Button variant="ghost" onClick={() => update(defaults)}>Reset</Button>
               <Button className="flex-1" onClick={() => setCustomising(false)}>Done</Button>
             </div>
           </div>
         </div>
+        <Tooltip.Root handle={spacingTooltip} disabled={!customising}>
+          {({ payload }) => (
+            <Tooltip.Portal container={panel}>
+              {/* When the tooltip flips up, leave room for the row heading. */}
+              <Tooltip.Positioner
+                side="bottom"
+                sideOffset={({ side, anchor }) => side === "top" ? anchor.height : 6}
+              >
+                <Tooltip.Popup className="reader-spacing-tooltip">{payload}</Tooltip.Popup>
+              </Tooltip.Positioner>
+            </Tooltip.Portal>
+          )}
+        </Tooltip.Root>
       </div>
     </>
   );
