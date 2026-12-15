@@ -1,6 +1,13 @@
 @import "tailwindcss" source(none);
 @config "../../tailwind.config.ts";
 
+@theme inline {
+  --color-border: var(--border);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+}
+
 @layer base {
   *,
   ::before,

@@ -56,7 +56,7 @@ const writingByYear = writing.reduce<Array<{ year: string; entries: typeof writi
           {entries.map((p) => (
             <article class="mb-xl grid grid-cols-[minmax(0,1fr)_auto] gap-x-md gap-y-xs sm:gap-x-lg">
               <a
-                class="col-start-1 row-start-1 min-w-0 truncate"
+                class="post-title col-start-1 row-start-1 min-w-0 truncate"
                 href={"/writing/" + p.id}
               >
                 {p.data.title.trim()}
@@ -77,3 +77,9 @@ const writingByYear = writing.reduce<Array<{ year: string; entries: typeof writi
     }
   </section>
 </ContentLayout>
+
+<style>
+  .post-title:not(:hover, :focus-visible) {
+    color: inherit;
+  }
+</style>

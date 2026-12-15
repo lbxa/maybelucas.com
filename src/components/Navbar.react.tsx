@@ -1,5 +1,6 @@
 /** @jsxImportSource react */
 import { useEffect, useRef, useState } from "react";
+import { toggleTheme, useDarkMode } from "@/lib/theme";
 
 const TOP_LINKS = [
   { label: "Home", href: "/" },
@@ -24,7 +25,7 @@ export default function NavbarReact() {
   const [visible, setVisible] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMdUp, setIsMdUp] = useState(false);
-  const [isDark, setIsDark] = useState(false);
+  const isDark = useDarkMode();
   const [currentPath, setCurrentPath] = useState("");
   const openRef = useRef(false);
 
@@ -32,24 +33,6 @@ export default function NavbarReact() {
   const openTetris = () => {
     setIsOpen(false);
     window.dispatchEvent(new Event("open-tetris"));
-  };
-
-  const syncThemeFromDom = () => {
-    const dark = document.documentElement.classList.contains("dark");
-    setIsDark(dark);
-  };
-
-  const toggleTheme = () => {
-    const root = document.documentElement;
-    const nextDark = !root.classList.contains("dark");
-    root.classList.toggle("dark", nextDark);
-    localStorage.setItem("theme", nextDark ? "dark" : "light");
-    setIsDark(nextDark);
-
-    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeColorMeta) {
-      themeColorMeta.setAttribute("content", nextDark ? "#121212" : "#f5f5f5");
-    }
   };
 
   const isActive = (href: string) => {
@@ -60,10 +43,6 @@ export default function NavbarReact() {
   useEffect(() => {
     openRef.current = isOpen;
   }, [isOpen]);
-
-  useEffect(() => {
-    syncThemeFromDom();
-  }, []);
 
   useEffect(() => {
     const updateCurrentPath = () => setCurrentPath(window.location.pathname);
@@ -270,44 +249,40 @@ export default function NavbarReact() {
                       [{link.label}]
                     </a>
                   ))}
-                  <button
-                    type="button"
-                    onClick={openTetris}
-                    className="cursor-pointer text-left text-sm tracking-tight transition-colors hover:text-shark-600 dark:hover:text-shark-300"
-                    aria-label="Open Tetris"
-                  >
-                    <span
-                      className="font-semibold bg-clip-text text-transparent"
-                      style={{
-                        backgroundImage:
-                          "linear-gradient(90deg, var(--tetris-i) 0%, var(--tetris-o) 20%, var(--tetris-t) 40%, var(--tetris-j) 55%, var(--tetris-l) 70%, var(--tetris-s) 85%, var(--tetris-z) 100%)",
-                      }}
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={openTetris}
+                      className="cursor-pointer text-left text-sm tracking-tight transition-colors hover:text-shark-600 dark:hover:text-shark-300"
+                      aria-label="Open Tetris"
                     >
-                      [Tetris]
-                    </span>
-                  </button>
-                </div>
-
-                <div className="mt-6 flex items-center justify-between text-xs text-shark-600 dark:text-shark-300 font-serif">
-                  <span className="italic">
-                    Toward escape velocity {new Date().getFullYear()}
-                  </span>
-                  <button
-                    id="themeToggle"
-                    type="button"
-                    role="switch"
-                    aria-checked={isDark}
-                    data-state={isDark ? "checked" : "unchecked"}
-                    onClick={toggleTheme}
-                    aria-label="Toggle dark mode"
-                    className="relative inline-flex h-6 w-10 items-center rounded-full border border-shark-300/80 bg-ivory/80 px-[2px] transition-colors duration-300 dark:border-shark-600/80 dark:bg-shark-900 data-[state=checked]:border-shark-600 data-[state=checked]:bg-shark-950"
-                  >
-                    <span className="sr-only">Toggle dark mode</span>
-                    <span
+                      <span
+                        className="font-semibold bg-clip-text text-transparent"
+                        style={{
+                          backgroundImage:
+                            "linear-gradient(90deg, var(--tetris-i) 0%, var(--tetris-o) 20%, var(--tetris-t) 40%, var(--tetris-j) 55%, var(--tetris-l) 70%, var(--tetris-s) 85%, var(--tetris-z) 100%)",
+                        }}
+                      >
+                        [Tetris]
+                      </span>
+                    </button>
+                    <button
+                      id="themeToggle"
+                      type="button"
+                      role="switch"
+                      aria-checked={isDark}
                       data-state={isDark ? "checked" : "unchecked"}
-                      className="inline-block h-4 w-4 translate-x-0 rounded-full bg-shark-950 transition-transform duration-300 ease-in-out data-[state=checked]:translate-x-[18px] data-[state=checked]:bg-ivory"
-                    />
-                  </button>
+                      onClick={toggleTheme}
+                      aria-label="Toggle dark mode"
+                      className="relative inline-flex h-6 w-10 items-center rounded-full border border-shark-300/80 bg-ivory/80 px-[2px] transition-colors duration-300 dark:border-shark-600/80 dark:bg-shark-900 data-[state=checked]:border-shark-600 data-[state=checked]:bg-shark-950"
+                    >
+                      <span className="sr-only">Toggle dark mode</span>
+                      <span
+                        data-state={isDark ? "checked" : "unchecked"}
+                        className="inline-block h-4 w-4 translate-x-0 rounded-full bg-shark-950 transition-transform duration-300 ease-in-out data-[state=checked]:translate-x-[18px] data-[state=checked]:bg-ivory"
+                      />
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

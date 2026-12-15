@@ -1,0 +1,84 @@
+/* Typeset for rendered Markdown. The page layout owns the reading width. */
+@layer components {
+  .typeset {
+    --typeset-size: 1em;
+    --typeset-leading: 1.75;
+    --typeset-flow: 1.25em;
+    --typeset-font-body: inherit;
+    --typeset-font-heading: inherit;
+    --typeset-font-mono: ui-monospace, monospace;
+    --content-math-base-size: 1em;
+
+    font-family: var(--typeset-font-body);
+    font-size: var(--typeset-size);
+    line-height: var(--typeset-leading);
+
+    /* Keep embedded widgets and image captions out of the prose rhythm. */
+    & :where(p, h1, h2, h3, h4, h5, h6, ul, ol, li, blockquote, pre, .code-block-wrapper, table, hr, .typeset-scroll, code):not(:where(
+      .not-typeset, [data-not-typeset], .not-prose,
+      .not-typeset *, [data-not-typeset] *, .not-prose *
+    )) {
+      margin-block: 0;
+
+      &:where(:not(:first-child, li, code)) {
+        margin-block-start: var(--typeset-flow);
+      }
+
+      &:where(h1, h2, h3, h4, h5, h6) {
+        font-family: var(--typeset-font-heading);
+        line-height: 1.25;
+        text-wrap: balance;
+      }
+
+      &:where(h1) { font-size: 2.3em; }
+      &:where(h2) { font-size: 1.75em; }
+      &:where(h3) { font-size: 1.45em; }
+      &:where(h4) { font-size: 1.2em; }
+      &:where(h5) { font-size: 1.1em; }
+      &:where(h6) { font-size: 1em; }
+
+      &:where(:is(h1, h2, h3, h4, h5, h6) + *) {
+        margin-block-start: calc(var(--typeset-flow) * 0.5);
+      }
+
+      &:where(ul, ol) { padding-inline-start: 1.5em; }
+      &:where(li) { margin-inline: 0; line-height: inherit; }
+      &:where(li + li, li > ul, li > ol) { margin-block-start: calc(var(--typeset-flow) * 0.35); }
+      &:where(blockquote) { font-family: var(--typeset-font-heading); }
+      &:where(code, pre) { font-family: var(--typeset-font-mono); }
+      &:where(pre) { line-height: 1.55; }
+      &:where(hr:not(:first-child)) { margin-block-start: calc(var(--typeset-flow) * 1.75); }
+      &:where(table) { font-size: 0.875em; overflow-wrap: anywhere; }
+      &:where(.typeset-scroll) { overflow-x: auto; }
+      &:where(.typeset-scroll table) { width: max-content; max-width: none; }
+    }
+  }
+
+  .typeset-reading {
+    --typeset-font-body: var(--reader-font);
+    --typeset-font-heading: var(--reader-serif);
+    --typeset-size: calc(var(--reader-base-size, 1rem) * var(--reader-scale, 1));
+    --typeset-leading: 1.8;
+    --typeset-flow: 1.15em;
+    font-weight: var(--reader-weight);
+  }
+
+  /* Keep wide inline equations and their punctuation together at large text sizes. */
+  [data-reader-theme="Bold"] .typeset-reading {
+    overflow-wrap: anywhere;
+
+    & :where(.math-nowrap, :not(.math-nowrap, .katex-display) > .katex) {
+      display: inline-block;
+      vertical-align: middle;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+  }
+
+  .typeset-reading[data-font="Sans"] { --typeset-font-body: var(--reader-sans); }
+  .typeset-reading[data-font="Serif"] { --typeset-font-body: var(--reader-serif); }
+  .typeset-reading[data-leading="Tight"] { --typeset-leading: 1.55; }
+  .typeset-reading[data-leading="Loose"] { --typeset-leading: 2.05; }
+  .typeset-reading[data-flow="Tight"] { --typeset-flow: 0.75em; }
+  .typeset-reading[data-flow="Loose"] { --typeset-flow: 1.6em; }
+}
