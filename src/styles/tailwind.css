@@ -6,9 +6,21 @@
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
 }
 
 @layer base {
+  [data-slot="hover-card-content"] {
+    --popover: color-mix(in srgb, var(--reader-paper, white) 75%, white);
+    --popover-foreground: var(--reader-ink, theme(colors.shark.950));
+
+    @variant dark {
+      --popover: color-mix(in srgb, var(--reader-paper, theme(colors.shark.950)) 93%, white);
+      --popover-foreground: var(--reader-ink, theme(colors.ivory));
+    }
+  }
+
   *,
   ::before,
   ::after,

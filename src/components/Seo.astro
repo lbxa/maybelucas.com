@@ -84,4 +84,11 @@ const canonicalUrl = (() => {
 <meta name="twitter:description" content={socialDescription} />
 <meta name="twitter:image" content={openGraphImage} />
 <meta name="twitter:image:alt" content={openGraphImageAlt} />
+<link
+  rel="alternate"
+  type="application/rss+xml"
+  title="Writing by Lucas Barbosa"
+  href={new URL("/rss", Astro.site ?? Astro.url)}
+/>
 <link rel="sitemap" href="/sitemap-index.xml" />
+<link rel="describedby" href="/llms.txt" />

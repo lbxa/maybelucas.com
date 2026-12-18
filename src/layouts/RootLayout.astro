@@ -5,6 +5,7 @@ import GAnalytics from "@components/GAnalytics.astro";
 import NavbarReact from "@components/Navbar.react";
 import TetrisLauncher from "@components/Tetris/TetrisLauncher";
 import ImageViewer from "@components/ImageViewer";
+import LinkPreviews from "@components/LinkPreviews.react";
 import { ClientRouter } from "astro:transitions";
 import type { ComponentProps } from "astro/types";
 
@@ -35,7 +36,7 @@ const structuredData = JSON.stringify([
   <head>
     <meta charset="UTF-8" />
     <Seo title={title} {...seoProps} url={pageUrl} />
-    <script type="application/ld+json" is:inline>{structuredData}</script>
+    <script type="application/ld+json" is:inline set:html={structuredData} />
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content={Astro.generator} />
     <meta name="theme-color" content="#f5f5f5" id="theme-color" />
@@ -118,16 +119,6 @@ const structuredData = JSON.stringify([
           ?.setAttribute("content", isDark ? "#121212" : "#f5f5f5");
       })();
     </script>
-    <script is:inline>
-      // Mobile detection
-      const isMobile =
-        /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(
-          navigator.userAgent,
-        ) || window.innerWidth < 768;
-      if (isMobile) {
-        document.documentElement.classList.add("is-mobile");
-      }
-    </script>
     <script>
       document.addEventListener("astro:before-swap", (event) => {
         const currentRoot = document.documentElement;
@@ -135,16 +126,20 @@ const structuredData = JSON.stringify([
         const isDark = currentRoot.classList.contains("dark");
 
         nextRoot.classList.toggle("dark", isDark);
-        nextRoot.classList.toggle(
-          "is-mobile",
-          currentRoot.classList.contains("is-mobile"),
-        );
         event.newDocument
           .querySelector('meta[name="theme-color"]')
           ?.setAttribute("content", isDark ? "#121212" : "#f5f5f5");
+
+        // Give the incoming post a working link even without the Navigation API.
+        if (event.navigationType === "push" && event.from.pathname !== event.to.pathname) {
+          const back = event.newDocument.querySelector<HTMLAnchorElement>("[data-post-back]");
+          if (back) back.href = event.from.href;
+        }
       });
     </script>
     <script>
+      import { track } from "@/lib/analytics";
+
       (() => {
         const COPY_LABEL = "Copy";
         const COPIED_LABEL = "Copied";
@@ -213,6 +208,7 @@ const structuredData = JSON.stringify([
             button.addEventListener("click", async () => {
               try {
                 await copyText(code.textContent ?? "");
+                track("code_copy");
                 setButtonLabel(button, COPIED_LABEL);
               } catch {
                 setButtonLabel(button, FAILED_LABEL);
@@ -231,6 +227,7 @@ const structuredData = JSON.stringify([
     <NavbarReact client:only="react" transition:persist />
     <TetrisLauncher client:load hideTrigger transition:persist />
     <ImageViewer client:load transition:persist />
+    <LinkPreviews client:only="react" transition:persist />
     <slot />
   </body>
 </html>

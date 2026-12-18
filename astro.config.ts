@@ -8,14 +8,18 @@ import solidJs from "@astrojs/solid-js";
 import react from "@astrojs/react";
 import svelte from "@astrojs/svelte";
 import icon from "astro-icon";
-import partytown from "@astrojs/partytown";
 import sitemap from "@astrojs/sitemap";
-import remarkToc from "remark-toc";
+import linkPreviews from "./scripts/link-previews";
+import rehypeDropCap from "./src/lib/rehypeDropCap";
 import rehypeNoOrphanMathPunctuation from "./src/lib/rehypeNoOrphanMathPunctuation";
 
 // https://astro.build/config
 export default defineConfig({
   site: "https://maybelucas.com",
+
+  redirects: {
+    "/problems": "https://xyzmaths.org/pow/",
+  },
 
   server: {
     host: "127.0.0.1",
@@ -33,6 +37,8 @@ export default defineConfig({
   },
 
   vite: {
+    // Astro's checks and builds prebundle fewer dependencies than the live dev server.
+    cacheDir: process.env.NODE_ENV === "development" ? "node_modules/.vite-dev" : "node_modules/.vite",
     plugins: [tailwindcss()],
     server: {
       strictPort: true,
@@ -55,14 +61,9 @@ export default defineConfig({
 
   integrations: [
     mdx({
-      remarkPlugins: [
-        remarkMath,
-        [
-          remarkToc,
-          { heading: "contents", maxDepth: 3, ordered: false, tight: true },
-        ],
-      ],
+      remarkPlugins: [remarkMath],
       rehypePlugins: [
+        rehypeDropCap,
         rehypeKatex,
         rehypeNoOrphanMathPunctuation,
         [
@@ -90,11 +91,7 @@ export default defineConfig({
     }),
     svelte(),
     icon({ iconDir: "src/assets/icons" }),
-    partytown({
-      config: {
-        forward: ["dataLayer.push"],
-      },
-    }),
     sitemap(),
+    linkPreviews(),
   ],
 });

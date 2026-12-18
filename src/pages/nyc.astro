@@ -1,5 +1,7 @@
 ---
 import NyuBudgetModel from "@components/NyuBudgetModel.svelte";
+import GAnalytics from "@components/GAnalytics.astro";
+import LinkPreviews from "@components/LinkPreviews.react";
 import Seo from "@components/Seo.astro";
 import "@/styles/tailwind.css";
 
@@ -18,9 +20,11 @@ const description =
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f6f8fb" />
     <Seo title={title} description={description} url="/nyc" />
+    <GAnalytics />
   </head>
   <body>
     <NyuBudgetModel client:load workbookHref={workbookHref} />
+    <LinkPreviews client:only="react" />
   </body>
 </html>
 

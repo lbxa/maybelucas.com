@@ -7,8 +7,6 @@ description: Why don't all languages speak C natively?
 
 Every new systems language eventually has to answer the same question: can you *actually* talk to C, the way two adults talk over coffee? Rust's answer is `bindgen` plus `extern "C"` plus `#[no_mangle]`. Go's answer is `cgo`, which works until it doesn't, and when it doesn't you're debugging two runtimes at once. [Zig's](https://ziglang.org/) answer is: C headers are already valid input to the compiler. No manual binding step. I built a small project to stress-test both directions of this claim. Zig calling C, and C calling Zig.
 
-## Contents
-
 ## The C Side
 
 The C code implements [Newton-Raphson](https://en.wikipedia.org/wiki/Newton%27s_method) square root. One function, one header, one consumer.

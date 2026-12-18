@@ -1,0 +1,29 @@
+---
+import { getCollection } from "astro:content";
+import dayjs from "dayjs";
+import ReadingTime from "@components/ReadingTime.astro";
+
+const posts = (await getCollection("blog"))
+  .filter(({ data }) => data.pinned)
+  .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+---
+
+{posts.length > 0 && (
+  <section aria-label="Selected writing" class="my-2xl">
+    <ul class="m-0 grid list-none grid-cols-[minmax(0,1fr)_auto] gap-x-lg gap-y-sm p-0 min-[24rem]:grid-cols-[minmax(0,1fr)_auto_auto]">
+      {posts.map(({ id, data, body }) => (
+        <li class="col-span-full m-0 grid grid-cols-subgrid items-baseline">
+          <a class="max-w-full justify-self-start truncate max-[24rem]:col-span-full" href={`/writing/${id}`} title={data.title}>
+            {data.title}
+          </a>
+          <span class="whitespace-nowrap text-xs text-gray-600 dark:text-ivory/60 min-[24rem]:text-right">
+            <ReadingTime content={body ?? ""} />
+          </span>
+          <time datetime={data.date.toISOString()} class="whitespace-nowrap text-right text-xs text-gray-600 dark:text-ivory/60">
+            {dayjs(data.date).format("D MMM YYYY")}
+          </time>
+        </li>
+      ))}
+    </ul>
+  </section>
+)}

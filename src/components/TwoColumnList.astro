@@ -1,10 +1,16 @@
 ---
-interface TwoColumnItem {
-  left: string;
+import type { ComponentProps } from "astro/types";
+import InlineLogo from "./InlineLogo.astro";
+
+type LogoName = ComponentProps<typeof InlineLogo>["name"];
+
+type TwoColumnItem = {
   right: string;
-  subtitle?: string;
-  url?: string;
-}
+  subtitle?: string | { prefix: string; logo: LogoName; url: string };
+} & (
+  | { left: string; url?: string }
+  | { logo: LogoName; url: string; left?: string }
+);
 
 interface Props {
   items: TwoColumnItem[];
@@ -30,7 +36,11 @@ const { items } = Astro.props;
               target="_blank"
               rel="noopener noreferrer"
             >
-              {item.left}
+              {"logo" in item ? (
+                <InlineLogo name={item.logo}>{item.left ?? item.logo}</InlineLogo>
+              ) : (
+                item.left
+              )}
             </a>
           ) : (
             item.left
@@ -39,10 +49,18 @@ const { items } = Astro.props;
         <dd class="text-pretty text-shark-900 dark:text-shark-200">
           <span set:html={item.right} />
           {item.subtitle ? (
-            <span
-              class="mt-xs block text-sm leading-snug text-shark-600 dark:text-shark-300"
-              set:html={item.subtitle}
-            />
+            <span class="mt-xs block text-sm leading-snug text-shark-600 dark:text-shark-300">
+              {typeof item.subtitle === "string" ? (
+                <Fragment set:html={item.subtitle} />
+              ) : (
+                <>
+                  {item.subtitle.prefix}{" "}
+                  <a href={item.subtitle.url} target="_blank" rel="noopener noreferrer">
+                    <InlineLogo name={item.subtitle.logo} />
+                  </a>
+                </>
+              )}
+            </span>
           ) : null}
         </dd>
       </div>
@@ -55,22 +73,8 @@ const { items } = Astro.props;
     color: inherit;
   }
 
-  .project-link::after {
-    margin-left: 0.35em;
-    font-weight: 400;
-    opacity: 0.5;
-  }
-
-  .project-link:is(:hover, :focus-visible)::after {
-    opacity: 1;
-  }
-
   /* Keep inline links above the project link’s full-row hit area. */
   .project dd :global(a) {
     position: relative;
-  }
-
-  .project dd :global(a)::after {
-    content: none;
   }
 </style>

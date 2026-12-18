@@ -1,5 +1,7 @@
 ---
 import { getCollection } from "astro:content";
+import Pin from "@hugeicons/static/icons/pin.svg";
+import Rss from "@hugeicons/static/icons/rss.svg";
 import dayjs from "dayjs";
 import ContentLayout from "@layouts/ContentLayout.astro";
 import ReadingTime from "@components/ReadingTime.astro";
@@ -40,8 +42,18 @@ const writingByYear = writing.reduce<Array<{ year: string; entries: typeof writi
   url={canonicalPath}
   type="website"
 >
-  <section>
+  <section class="flex items-baseline justify-between">
     <Title>Writing</Title>
+    <a
+      href="/rss"
+      type="application/rss+xml"
+      class="py-sm font-mono text-sm"
+      data-astro-reload
+      data-astro-prefetch="false"
+      data-no-preview
+    >
+      <Rss class="mr-1.5 inline-block size-4 align-[-0.2em] [&_path]:stroke-current" aria-hidden="true" focusable="false" />RSS feed
+    </a>
   </section>
   <section class="flex flex-col gap-2xl">
     {
@@ -49,25 +61,28 @@ const writingByYear = writing.reduce<Array<{ year: string; entries: typeof writi
         <section aria-labelledby={`writing-${year}`}>
           <h2
             id={`writing-${year}`}
-            class="!mt-0 !mb-lg font-mono !text-xs !leading-snug font-medium tracking-normal text-gray-600 dark:text-gray-400"
+            class="!mt-0 !mb-lg font-mono !text-xs !leading-snug font-medium tracking-normal text-gray-600 dark:text-ivory/60"
           >
             {year}
           </h2>
           {entries.map((p) => (
             <article class="mb-xl grid grid-cols-[minmax(0,1fr)_auto] gap-x-md gap-y-xs sm:gap-x-lg">
               <a
-                class="post-title col-start-1 row-start-1 min-w-0 truncate"
+                class="col-start-1 row-start-1 flex min-w-0 items-center gap-1"
                 href={"/writing/" + p.id}
               >
-                {p.data.title.trim()}
+                <span class="truncate">{p.data.title.trim()}</span>
+                {p.data.pinned && (
+                  <Pin class="size-3 shrink-0 [&_path]:stroke-current [&_path]:stroke-2" role="img" aria-label="Pinned" focusable="false" />
+                )}
               </a>
-              <div class="col-start-2 row-start-1 whitespace-nowrap text-right text-xs leading-snug text-gray-700 dark:text-gray-400">
+              <div class="col-start-2 row-start-1 whitespace-nowrap text-right text-xs leading-snug text-gray-700 dark:text-ivory/60">
                 <span>{dayjs(p.data.date).format(dateFormat)}</span>
               </div>
-              <p class="col-start-1 row-start-2 !mb-0 min-w-0 truncate text-sm leading-snug text-gray-600 dark:text-gray-400">
+              <p class="col-start-1 row-start-2 !mb-0 min-w-0 truncate text-sm leading-snug text-gray-600 dark:text-ivory/60">
                 {p.data.description.trim()}
               </p>
-              <div class="col-start-2 row-start-2 whitespace-nowrap text-right text-xs leading-snug text-gray-700 dark:text-gray-400">
+              <div class="col-start-2 row-start-2 whitespace-nowrap text-right text-xs leading-snug text-gray-700 dark:text-ivory/60">
                 <ReadingTime content={p.body ?? ""} />
               </div>
             </article>
@@ -77,9 +92,3 @@ const writingByYear = writing.reduce<Array<{ year: string; entries: typeof writi
     }
   </section>
 </ContentLayout>
-
-<style>
-  .post-title:not(:hover, :focus-visible) {
-    color: inherit;
-  }
-</style>

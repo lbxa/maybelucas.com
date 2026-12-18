@@ -1,5 +1,6 @@
 import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { Portal } from 'solid-js/web';
+import { track } from '@/lib/analytics';
 import { Tetris } from './Tetris';
 
 interface TetrisLauncherProps {
@@ -45,6 +46,7 @@ export default function TetrisLauncher(props: TetrisLauncherProps) {
   });
 
   const open = () => {
+    if (!isOpen()) track('game_open', 'tetris');
     setIsOpen(true);
     requestAnimationFrame(() => setAnimating(true));
   };

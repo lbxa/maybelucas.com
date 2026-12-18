@@ -1,6 +1,82 @@
 @import "./tailwind.css";
 @import "./typeset.css";
 
+@property --theme-radius {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@keyframes reveal-theme {
+  to { --theme-radius: 100%; }
+}
+
+/* Keep the new page interactive by masking only the old theme's snapshot. */
+html[data-theme-transition] {
+  view-transition-name: none;
+
+  /* The incoming view should already have its final text and button colours. */
+  & :is(a, button) { transition-property: transform; }
+
+  &::view-transition { pointer-events: none; }
+
+  &::view-transition-old(root) {
+    animation: reveal-theme 260ms ease-out both;
+    mix-blend-mode: normal;
+    mask-image: radial-gradient(
+      circle farthest-corner at var(--theme-origin),
+      transparent var(--theme-radius),
+      black calc(var(--theme-radius) * 1.8)
+    );
+  }
+}
+
+@layer components {
+  :root {
+    --nav-inset: 1rem;
+    --nav-row: 3rem;
+    --nav-padding: 1rem;
+    --nav-width: 40rem;
+    --nav-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (width < 21rem) {
+    :root { --nav-padding: 0.75rem; }
+  }
+
+  @media (min-width: 48rem) {
+    :root { --nav-width: 22.625rem; }
+    .site-nav[data-site-nav-compact="false"] { --nav-width: 42rem; }
+  }
+
+  .site-nav, .section-bar, .nav-drawer:popover-open {
+    position: fixed;
+    inset-inline: 0;
+    margin-inline: auto;
+    width: calc(100vw - 2 * var(--nav-inset) - var(--nav-trim, 0px));
+    max-width: calc(var(--nav-width) - var(--nav-trim, 0px));
+  }
+
+  .nav-surface, .nav-drawer:popover-open {
+    @apply rounded-2xl border border-shark-200/70 bg-ivory/70 text-shark-900 backdrop-blur-2xl saturate-[1.15] dark:border-shark-700/70 dark:bg-shark-950/70 dark:text-ivory;
+    @apply font-mono text-sm max-[23rem]:tracking-tight max-[22.5rem]:text-xs;
+  }
+
+  .site-nav { top: var(--nav-inset); }
+
+  .site-nav[data-site-nav-visible="false"]:not(:has(:focus-visible)) {
+    transform: translateY(-100%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-nav {
+      transition: transform 400ms var(--nav-ease), opacity 400ms var(--nav-ease), max-width 600ms var(--nav-ease);
+    }
+  }
+}
+
 @layer base {
   /* reset.css */
   /* https://hankchizljaw.com/wrote/a-modern-css-reset/ */
@@ -147,12 +223,7 @@
   text-wrap: pretty;
 }
 
-.content a::after,
-.link-icon::after {
-  content: "↗";
-  margin-left: 0.2em;
-  display: inline-block;
-  color: inherit;
+a:has(> .inline-logo) {
   text-decoration: none;
 }
 

@@ -31,7 +31,7 @@ const { content, date } = Astro.props;
       <WordCount content={content} />
     </div>
   </div>
-  <ReaderMenu client:only="react">
+  <ReaderMenu client:load>
     <TextFont slot="textIcon" aria-hidden="true" focusable="false" />
     <ArrowDown slot="chevron" class="reader-chevron" aria-hidden="true" focusable="false" />
     <Close slot="closeIcon" aria-hidden="true" focusable="false" />

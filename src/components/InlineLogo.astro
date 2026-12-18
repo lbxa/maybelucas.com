@@ -1,0 +1,43 @@
+---
+import GitHub from "@/assets/icons/github.svg";
+import LinkedIn from "@/assets/icons/linkedin.svg";
+import X from "@/assets/icons/x.svg";
+import Blackbird from "@/assets/logos/blackbird.svg";
+import capsol from "@/assets/logos/capsol.webp";
+import lattice from "@/assets/logos/lattice.png";
+import NYU from "@/assets/logos/nyu.svg";
+import onex from "@/assets/logos/onex.png";
+import PwC from "@/assets/logos/pwc.svg";
+import UNIHACK from "@/assets/logos/unihack.svg";
+import unsw from "@/assets/logos/unsw.png";
+
+const logos = {
+  Blackbird: { Mark: Blackbird, width: "1.25em", color: "text-shark-950 dark:text-ivory" },
+  Capsol: { icon: capsol, color: "text-[#7953a7] dark:text-[#d7bdff]" },
+  GitHub: { Mark: GitHub, width: "0.9em", color: "text-shark-950 dark:text-ivory" },
+  Lattice: { icon: lattice, color: "text-[#2557b8] dark:text-[#99bdff]" },
+  LinkedIn: { Mark: LinkedIn, width: "0.9em", color: "text-[#0a66c2] dark:text-[#70b5f9]" },
+  NYU: { Mark: NYU, width: "0.9em", color: "text-[#57068c] dark:text-[#c79aff]" },
+  oNex: { icon: onex, color: "text-[#5955eb] dark:text-[#a5a3ff]" },
+  PwC: { Mark: PwC, width: "1.45em", color: "text-[#b93b00] dark:text-[#ff773d]" },
+  UNIHACK: { Mark: UNIHACK, width: "0.69em", color: "text-shark-950 dark:text-ivory" },
+  UNSW: { icon: unsw, color: "text-[#806400] dark:text-[#ffdc00]" },
+  X: { Mark: X, width: "0.9em", color: "text-shark-950 dark:text-ivory [&>svg]:scale-125" },
+};
+
+interface Props {
+  name: keyof typeof logos;
+}
+
+const { name } = Astro.props;
+const logo = logos[name];
+const markClass = "mr-[0.2em] inline-block h-[0.9em] align-[-0.1em]";
+---
+
+<span class:list={["inline-logo whitespace-nowrap fill-current", logo.color]}>{
+  "icon" in logo ? (
+    <img src={logo.icon.src} alt="" class={`${markClass} w-[0.9em]`} />
+  ) : (
+    <logo.Mark width={logo.width} class={markClass} aria-hidden="true" focusable="false" />
+  )
+}<slot>{name}</slot></span>

@@ -61,12 +61,11 @@
     --typeset-leading: 1.8;
     --typeset-flow: 1.15em;
     font-weight: var(--reader-weight);
+    overflow-wrap: anywhere;
   }
 
   /* Keep wide inline equations and their punctuation together at large text sizes. */
   [data-reader-theme="Bold"] .typeset-reading {
-    overflow-wrap: anywhere;
-
     & :where(.math-nowrap, :not(.math-nowrap, .katex-display) > .katex) {
       display: inline-block;
       vertical-align: middle;

@@ -9,6 +9,7 @@ const blogCollection = defineCollection({
     author: z.string(),
     description: z.string(),
     date: z.coerce.date(),
+    pinned: z.boolean().default(false),
   }),
 });
 

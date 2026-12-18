@@ -1,6 +1,7 @@
 ---
 import { getCollection, getEntry, render } from "astro:content";
 import ContentLayout from "@layouts/ContentLayout.astro";
+import PostContents from "@components/PostContents.astro";
 import ReadingControls from "@components/ReadingControls.astro";
 
 const { slug } = Astro.params;
@@ -15,7 +16,8 @@ if (!entry) {
   throw new Error(`Writing entry with slug "${slug}" not found`);
 }
 
-const { Content } = await render(entry);
+const { Content, headings } = await render(entry);
+const sections = headings.filter(({ depth, slug }) => depth >= 2 && slug);
 const publishedDate = entry.data.date;
 const modifiedDate =
   (entry.data as { updated?: Date }).updated ?? publishedDate;
@@ -59,6 +61,7 @@ export async function getStaticPaths() {
   <header class="mb-2xl">
     <div class="my-lg">
       <a
+        data-post-back
         href="/writing"
         class="font-mono text-xs inline-flex items-center gap-xs"
       >
@@ -69,18 +72,69 @@ export async function getStaticPaths() {
     <ReadingControls content={entry.body ?? ""} date={publishedDate} />
   </header>
   <script type="application/ld+json" is:inline set:html={jsonLd} />
-  <section class="mx-auto">
-    <div class="blog-content content typeset typeset-reading">
+  <section id="contents">
+    {sections.length > 0 && <PostContents headings={sections} />}
+    <div id="post-start" class="blog-content content typeset typeset-reading">
       <Content />
     </div>
   </section>
 </ContentLayout>
+
+<script>
+  import { observeReading } from "@/lib/readingAnalytics";
+
+  // TypeScript 5.9 includes NavigationHistoryEntry but not window.navigation.
+  declare const navigation: {
+    currentEntry: NavigationHistoryEntry | null;
+    entries(): NavigationHistoryEntry[];
+    traverseTo(key: string): unknown;
+  };
+
+  document.addEventListener("astro:page-load", () => {
+    const article = document.getElementById("post-start");
+    if (article) observeReading(article);
+
+    const back = document.querySelector<HTMLAnchorElement>("[data-post-back]");
+    if (!back || typeof navigation === "undefined" || !navigation.currentEntry) return;
+
+    // Ignore jumps within this post, including sections visited before a reload.
+    const path = location.pathname.replace(/\/$/, "");
+    const previous = navigation.entries().slice(0, navigation.currentEntry.index).findLast(({ url }) => {
+      if (!url) return false;
+      const page = new URL(url);
+      return page.origin === location.origin && page.pathname.replace(/\/$/, "") !== path;
+    });
+    if (!previous?.url) return;
+
+    back.href = previous.url;
+    back.addEventListener("click", (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+          event.shiftKey || event.altKey || previous.index < 0) return;
+      // Restore the previous scroll position and keep Forward available.
+      event.preventDefault();
+      navigation.traverseTo(previous.key);
+    });
+  });
+</script>
 
 <style>
   .post-title {
     line-height: 1.14;
     text-align: center;
     text-wrap: balance;
+  }
+
+  #contents {
+    --section-offset: 6rem;
+    scroll-margin-top: var(--section-offset);
+  }
+
+  #post-start, #post-start :global(:is(h2,h3,h4,h5,h6)[id]) {
+    scroll-margin-top: var(--section-offset);
+  }
+
+  @media (width < 68rem) {
+    #contents { --section-offset: 8.5rem; }
   }
 
   @media screen {

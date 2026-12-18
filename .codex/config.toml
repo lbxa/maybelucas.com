@@ -1,0 +1,4 @@
+[mcp_servers.analytics-mcp]
+command = "sh"
+args = ["scripts/analytics-mcp.sh"]
+startup_timeout_sec = 60

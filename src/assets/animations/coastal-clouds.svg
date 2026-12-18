@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 128" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="bank" x2="0" y2="1">
+      <stop stop-opacity="0"/>
+      <stop offset=".47" stop-opacity=".52"/>
+      <stop offset=".65" stop-opacity=".54"/>
+      <stop offset="1" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="mist" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <!-- Wind stretches the wisps horizontally. The edges join across tiles. -->
+      <feTurbulence type="fractalNoise" baseFrequency=".008 .028" numOctaves="6" seed="27" stitchTiles="stitch"/>
+      <feComposite in2="SourceAlpha" operator="arithmetic" k2="3" k3="3" k4="-2.7"/>
+      <feComponentTransfer result="density">
+        <feFuncA type="discrete" tableValues="0 .08 .18 .35 .54 .73 .86 1"/>
+      </feComponentTransfer>
+      <feFlood flood-color="#fff9ea"/>
+      <feComposite in2="density" operator="in"/>
+    </filter>
+  </defs>
+  <rect width="640" height="128" fill="url(#bank)" filter="url(#mist)"/>
+</svg>

@@ -1,3 +1,6 @@
 /posts /writing 301
 /posts/ /writing 301
+/problems https://xyzmaths.org/pow/ 301
+/problems/ https://xyzmaths.org/pow/ 301
+/rss/ /rss 301
 /posts/* /writing/:splat 301

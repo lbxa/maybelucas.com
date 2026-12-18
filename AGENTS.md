@@ -18,6 +18,10 @@ bun run gen-thumbhash <path-to-image>   # prints ThumbHash hex for <Image thumbh
 
 **There is no test framework, linter, or formatter configured.** `astro check` is the only automated gate — treat a clean typecheck as the verification step. It currently passes with 0 errors and 0 warnings (a handful of unused-variable hints are pre-existing). `bun run build` is the standard post-edit check (the `publish-problem-of-day` skill mandates it). Report pre-existing warnings separately from new errors.
 
+## Scratch space
+
+Use scratch/ (git-ignored, at repo root) for temporary scripts, scratch files, and throwaway experiments. Do not commit files from this directory. Code should be rigorosly evaluated before getting merged into main.
+
 ## Architecture
 
 Personal site/blog: **Astro 5** static site, content in MDX, interactive islands in **SolidJS / React / Svelte**, styled with **Tailwind**, deployed to **Cloudflare Workers static assets**.
@@ -53,7 +57,7 @@ Configured via `include`/`exclude` on the `solidJs()` and `react()` integrations
 
 - DOM enhancements must bind to **`astro:page-load`**, not `DOMContentLoaded` (see the code-block copy-button script in `RootLayout.astro`).
 - Long-lived components must tear down on **`astro:before-swap`** or they leak across navigations — the 3D viewers dispose their WebGL context there.
-- Theme state is carried across swaps by an `astro:before-swap` handler that re-applies `.dark` and `.is-mobile` to the incoming `<html>` and updates `<meta name="theme-color">`.
+- Theme state is carried across swaps by an `astro:before-swap` handler that re-applies `.dark` to the incoming `<html>` and updates `<meta name="theme-color">`.
 - Dark mode is set by a blocking `is:inline` script in `<head>` (reads `localStorage.theme`, falls back to `prefers-color-scheme`) specifically to avoid a flash — keep it inline and synchronous.
 
 ### Content collections
@@ -62,11 +66,11 @@ Defined in `src/content.config.ts` with glob loaders over `src/content/<name>`. 
 
 - `problems` uses pattern `**/[^_]*.{md,mdx}` so `_template.mdx` is excluded — underscore-prefixed files are drafts/templates.
 - The entry `id` (filename slug) drives routing: `writing/[slug].astro` and `problems/[slug].astro` use `getStaticPaths()` + `getEntry()`. The writing pages read the `blog` collection; `public/_redirects` permanently redirects legacy `/posts` URLs to `/writing` on Cloudflare Workers static assets.
-- Singleton pages pull specific entries by id, e.g. `index.astro` renders the `about`/`bio-intro` and `about`/`publications` entries. Editing site copy usually means editing MDX in `src/content/about/`, not the `.astro` page. **The homepage body — including which 3D models appear and in what order — lives in `src/content/about/bio-intro.mdx`.**
+- Singleton pages pull specific entries by id. For example, `index.astro` renders the `about`/`bio-intro` entry. Editing site copy usually means editing MDX in `src/content/about/`. **The homepage body — including which 3D models appear and in what order — lives in `src/content/about/bio-intro.mdx`.**
 
 ### MDX pipeline
 
-Configured on the `mdx()` integration: `remark-math` + `rehype-katex` for LaTeX, plus a **custom local plugin** `src/lib/rehypeNoOrphanMathPunctuation.ts` (prevents punctuation from wrapping away from inline math). `remark-toc` generates a table of contents from a heading literally named **`contents`** (maxDepth 3, unordered, tight). `rehype-external-links` forces `target="_blank"` + `noopener noreferrer`. Syntax highlighting is Shiki with paired `light-plus`/`dark-plus` themes.
+The `mdx()` integration uses `remark-math` and `rehype-katex` for LaTeX. The **custom local plugin** `src/lib/rehypeNoOrphanMathPunctuation.ts` prevents punctuation from wrapping away from inline math. `writing/[slug].astro` passes headings at depth 2 and deeper to `PostContents.astro` for the table of contents. `rehype-external-links` forces `target="_blank"` + `noopener noreferrer`. Syntax highlighting is Shiki with paired `light-plus`/`dark-plus` themes.
 
 ### Styling
 

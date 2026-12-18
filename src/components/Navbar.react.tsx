@@ -1,12 +1,14 @@
 /** @jsxImportSource react */
 import { useEffect, useRef, useState } from "react";
+import darkModeIcon from "@hugeicons/static/icons/dark-mode.svg?url";
 import { toggleTheme, useDarkMode } from "@/lib/theme";
 
-const TOP_LINKS = [
+const FIXED_LINKS = [
   { label: "Home", href: "/" },
   { label: "Writing", href: "/writing" },
-  { label: "Research", href: "/research" },
 ];
+
+const RESEARCH = { label: "Research", href: "/research" };
 
 const EXPANDED_LINKS = [
   { label: "Questions", href: "/questions" },
@@ -17,17 +19,21 @@ const EXPANDED_LINKS = [
 ];
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-const REST_MAX_WIDTH = "40rem";
-const SHRUNK_MAX_WIDTH = "22.625rem";
+// On phones, the first menu column spans [Home] and [Writing].
+const LINK_GRID =
+  "grid gap-x-3 max-[30rem]:grid-cols-[6ch_9ch_1fr] max-[24rem]:gap-x-1 max-[23rem]:gap-x-0.5 sm:gap-x-4";
+// Extend each tap target outwards to 44px while keeping the icons 32px apart.
+const NAV_BUTTON_CLASS =
+  "relative flex h-11 w-8 items-center justify-center rounded-lg before:absolute before:inset-y-0 before:w-3 first:before:right-full last:before:left-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-current";
+const NAV_ICON_CLASS = "size-[min(1.5em,1.25rem)]";
 
 export default function NavbarReact() {
   const [isOpen, setIsOpen] = useState(false);
   const [visible, setVisible] = useState(true);
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [isMdUp, setIsMdUp] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(() => window.scrollY > 6);
   const isDark = useDarkMode();
-  const [currentPath, setCurrentPath] = useState("");
-  const openRef = useRef(false);
+  const [currentPath, setCurrentPath] = useState(() => window.location.pathname);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   const closeMenu = () => setIsOpen(false);
   const openTetris = () => {
@@ -40,13 +46,14 @@ export default function NavbarReact() {
     return currentPath === href || currentPath.startsWith(`${href}/`);
   };
 
-  useEffect(() => {
-    openRef.current = isOpen;
-  }, [isOpen]);
+  const activeExtra = EXPANDED_LINKS.find((link) => isActive(link.href));
+  const topLinks = [...FIXED_LINKS, activeExtra ?? RESEARCH];
+  const expandedLinks = EXPANDED_LINKS.map((link) =>
+    link === activeExtra ? RESEARCH : link,
+  );
 
   useEffect(() => {
     const updateCurrentPath = () => setCurrentPath(window.location.pathname);
-    updateCurrentPath();
     window.addEventListener("popstate", updateCurrentPath);
     document.addEventListener("astro:page-load", updateCurrentPath);
     return () => {
@@ -56,41 +63,21 @@ export default function NavbarReact() {
   }, []);
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia("(min-width: 768px)");
-    const syncViewport = () => setIsMdUp(mediaQuery.matches);
-    syncViewport();
-    mediaQuery.addEventListener("change", syncViewport);
-    return () => mediaQuery.removeEventListener("change", syncViewport);
-  }, []);
-
-  useEffect(() => {
     let prevY = window.scrollY;
     let ticking = false;
 
     const update = () => {
+      ticking = false;
       const y = window.scrollY;
       const delta = y - prevY;
-      const absDelta = Math.abs(delta);
-
       setIsScrolled(y > 6);
 
-      if (absDelta < 8) {
-        prevY = y;
-        ticking = false;
-        return;
-      }
-
-      if (y < 100) {
-        setVisible(true);
-      } else if (delta > 0) {
-        if (openRef.current) setIsOpen(false);
-        setVisible(false);
-      } else {
-        setVisible(true);
-      }
-
+      // Accumulate small trackpad movements until the scroll direction is clear.
+      if (y >= 100 && Math.abs(delta) < 8) return;
       prevY = y;
-      ticking = false;
+      const show = y < 100 || delta < 0;
+      if (!show) setIsOpen(false);
+      setVisible(show);
     };
 
     const onScroll = () => {
@@ -118,18 +105,13 @@ export default function NavbarReact() {
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsOpen(false);
+      if (event.key !== "Escape") return;
+      setIsOpen(false);
+      menuButtonRef.current?.focus({ preventScroll: true });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [isOpen]);
-
-  const shellMaxWidth = isMdUp
-    ? isScrolled && !isOpen
-      ? SHRUNK_MAX_WIDTH
-      : "42rem"
-    : REST_MAX_WIDTH;
-  const shellTransition = `max-width 600ms ${EASE}, border-color 300ms ${EASE}, background-color 300ms ${EASE}`;
 
   return (
     <>
@@ -143,26 +125,18 @@ export default function NavbarReact() {
       />
 
       <nav
-        className="fixed top-4 left-1/2 z-50"
-        style={{
-          transform: visible ? "translate(-50%, 0)" : "translate(-50%, -120%)",
-          opacity: visible ? 1 : 0,
-          transition: `transform 400ms ${EASE}, opacity 400ms ${EASE}`,
-        }}
+        data-site-nav-visible={visible}
+        data-site-nav-compact={isScrolled && !isOpen}
+        className="site-nav z-50"
       >
-        <div
-          className="w-[calc(100vw-2rem)] md:w-[100vw] rounded-2xl border border-shark-200/70 bg-ivory/70 text-shark-900 backdrop-blur-2xl saturate-[1.15] dark:border-shark-700/70 dark:bg-shark-950/70 dark:text-ivory"
-          style={{
-            maxWidth: shellMaxWidth,
-            transition: shellTransition,
-          }}
-        >
-          <div className="flex h-12 items-center justify-between px-4 font-mono text-sm">
-            <div className="flex items-center gap-3 font-mono text-sm sm:gap-4">
-              {TOP_LINKS.map((link) => (
+        <div className="nav-surface">
+          <div className="flex h-(--nav-row) items-center justify-between px-(--nav-padding)">
+            <div className={`${LINK_GRID} grid-flow-col items-center`}>
+              {topLinks.map((link) => (
                 <a
                   key={link.href}
                   href={link.href}
+                  aria-current={isActive(link.href) ? "page" : undefined}
                   className={`no-underline transition-colors hover:text-shark-600 dark:hover:text-shark-300 ${
                     isActive(link.href)
                       ? "text-blue-700 dark:text-blue-300"
@@ -173,11 +147,30 @@ export default function NavbarReact() {
                 </a>
               ))}
             </div>
-            <div className="flex items-center gap-3">
+            <div className="-mr-1.5 flex shrink-0 items-center">
               <button
                 type="button"
+                role="switch"
+                aria-checked={isDark}
+                aria-label="Toggle dark mode"
+                title="Toggle dark mode"
+                inert={!isOpen}
+                onClick={toggleTheme}
+                className={`${NAV_BUTTON_CLASS} transition-opacity ease-in-out motion-reduce:transition-none ${
+                  isOpen ? "opacity-100 duration-300" : "opacity-0 duration-150"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`${NAV_ICON_CLASS} bg-current`}
+                  style={{ mask: `url("${darkModeIcon}") center / contain no-repeat` }}
+                />
+              </button>
+              <button
+                ref={menuButtonRef}
+                type="button"
                 onClick={() => setIsOpen((prev) => !prev)}
-                className="relative -mr-3 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-current"
+                className={NAV_BUTTON_CLASS}
                 aria-label={isOpen ? "Close menu" : "Open menu"}
                 aria-expanded={isOpen}
                 aria-controls="primary-navigation-menu"
@@ -185,7 +178,7 @@ export default function NavbarReact() {
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
-                  className="size-5"
+                  className={NAV_ICON_CLASS}
                   fill="none"
                   stroke="currentColor"
                   strokeWidth={1.5}
@@ -218,6 +211,7 @@ export default function NavbarReact() {
 
           <div
             id="primary-navigation-menu"
+            inert={!isOpen}
             className="grid"
             style={{
               gridTemplateRows: isOpen ? "1fr" : "0fr",
@@ -226,7 +220,7 @@ export default function NavbarReact() {
           >
             <div className="min-h-0 overflow-hidden">
               <div
-                className="px-4 pb-4 md:pt-0"
+                className="flex flex-col justify-between gap-5 px-(--nav-padding) pb-4 min-[30rem]:flex-row min-[30rem]:items-center"
                 style={{
                   opacity: isOpen ? 1 : 0,
                   transition: isOpen
@@ -234,56 +228,56 @@ export default function NavbarReact() {
                     : `opacity 200ms ${EASE}`,
                 }}
               >
-                <div className="flex flex-col gap-4 md:gap-1.5 font-mono">
-                  {EXPANDED_LINKS.map((link) => (
+                <div className={`${LINK_GRID} shrink-0 gap-y-4 max-[30rem]:[&>:nth-child(odd)]:col-span-2 min-[30rem]:gap-y-2 md:gap-y-1.5`}>
+                  {expandedLinks.map((link) => (
                     <a
                       key={link.href}
                       href={link.href}
                       onClick={closeMenu}
-                      className={`cursor-pointer text-sm tracking-tight no-underline transition-colors hover:text-shark-600 dark:hover:text-shark-300 ${
-                        isActive(link.href)
-                          ? "text-blue-700 dark:text-blue-300"
-                          : ""
-                      }`}
+                      className="cursor-pointer no-underline transition-colors hover:text-shark-600 dark:hover:text-shark-300"
                     >
                       [{link.label}]
                     </a>
                   ))}
-                  <div className="flex items-center justify-between">
-                    <button
-                      type="button"
-                      onClick={openTetris}
-                      className="cursor-pointer text-left text-sm tracking-tight transition-colors hover:text-shark-600 dark:hover:text-shark-300"
-                      aria-label="Open Tetris"
+                  <button
+                    type="button"
+                    onClick={openTetris}
+                    className="self-start cursor-pointer text-left transition-colors hover:text-shark-600 dark:hover:text-shark-300"
+                    aria-label="Open Tetris"
+                  >
+                    <span
+                      className="font-semibold bg-clip-text text-transparent"
+                      style={{
+                        backgroundImage:
+                          "linear-gradient(90deg, var(--tetris-i) 0%, var(--tetris-o) 20%, var(--tetris-t) 40%, var(--tetris-j) 55%, var(--tetris-l) 70%, var(--tetris-s) 85%, var(--tetris-z) 100%)",
+                      }}
                     >
-                      <span
-                        className="font-semibold bg-clip-text text-transparent"
-                        style={{
-                          backgroundImage:
-                            "linear-gradient(90deg, var(--tetris-i) 0%, var(--tetris-o) 20%, var(--tetris-t) 40%, var(--tetris-j) 55%, var(--tetris-l) 70%, var(--tetris-s) 85%, var(--tetris-z) 100%)",
-                        }}
-                      >
-                        [Tetris]
-                      </span>
-                    </button>
-                    <button
-                      id="themeToggle"
-                      type="button"
-                      role="switch"
-                      aria-checked={isDark}
-                      data-state={isDark ? "checked" : "unchecked"}
-                      onClick={toggleTheme}
-                      aria-label="Toggle dark mode"
-                      className="relative inline-flex h-6 w-10 items-center rounded-full border border-shark-300/80 bg-ivory/80 px-[2px] transition-colors duration-300 dark:border-shark-600/80 dark:bg-shark-900 data-[state=checked]:border-shark-600 data-[state=checked]:bg-shark-950"
-                    >
-                      <span className="sr-only">Toggle dark mode</span>
-                      <span
-                        data-state={isDark ? "checked" : "unchecked"}
-                        className="inline-block h-4 w-4 translate-x-0 rounded-full bg-shark-950 transition-transform duration-300 ease-in-out data-[state=checked]:translate-x-[18px] data-[state=checked]:bg-ivory"
-                      />
-                    </button>
-                  </div>
+                      [Tetris]
+                    </span>
+                  </button>
                 </div>
+                <figure className="shrink-0 font-serif text-shark-700 dark:text-shark-200 max-[22.5rem]:hidden max-[30rem]:[@media(max-height:22rem)]:hidden">
+                  <blockquote
+                    cite="https://www.poetryfoundation.org/poems/46473/if---"
+                    className="m-0 text-left text-[0.8125rem] leading-normal tracking-tight not-italic sm:text-sm sm:font-light sm:tracking-normal"
+                  >
+                    <span className="block text-balance">
+                      If you can dream—and not make dreams your master;
+                    </span>
+                    <span className="block pl-[1em] text-balance">
+                      If you can think—and not make thoughts your aim;
+                    </span>
+                    <span className="block text-balance">
+                      If you can meet with Triumph and Disaster
+                    </span>
+                    <span className="block pl-[1em] text-balance">
+                      And treat those two impostors just the same;
+                    </span>
+                  </blockquote>
+                  <figcaption className="mt-2 text-xs tracking-normal text-shark-600 dark:text-shark-300 min-[30rem]:text-right">
+                    <cite>If—</cite> by Rudyard Kipling (1910)
+                  </figcaption>
+                </figure>
               </div>
             </div>
           </div>

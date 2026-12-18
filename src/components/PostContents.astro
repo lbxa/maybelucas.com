@@ -1,0 +1,478 @@
+---
+import type { MarkdownHeading } from "astro";
+import Chevron from "@hugeicons/static/icons/arrow-down-01.svg";
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+
+const { headings } = Astro.props;
+const previewLimit = 6;
+const nextHeading = headings[previewLimit];
+---
+
+<div class="post-contents">
+  <a href="#post-start" class="absolute -translate-y-full not-focus:sr-only">Skip to article</a>
+  <div class="section-bar nav-surface">
+    <button
+      type="button"
+      hidden
+      aria-label="Table of contents"
+      aria-describedby="current-section"
+      popovertarget="post-outline"
+    >
+      <span id="current-section">Contents</span>
+      <Chevron aria-hidden="true" focusable="false" />
+    </button>
+  </div>
+  <nav id="post-outline" class="nav-drawer" aria-label="Table of contents" popover="auto">
+    <ol id="post-sections">
+      <li hidden><a href="#post-start">Intro</a></li>
+      {headings.map(({ slug, text, depth }, index) => (
+        <li class:list={{ "extra-heading": index >= previewLimit }}>
+          <a href={`#${slug}`} style={`--indent: ${(depth - 2) * 0.875}rem`}>{text}</a>
+        </li>
+      ))}
+    </ol>
+    {nextHeading && (
+      <button class="outline-toggle" type="button" aria-controls="post-sections" aria-expanded="false">
+        <span class="outline-hint" aria-hidden="true" style={`--indent: ${(nextHeading.depth - 2) * 0.875}rem`}>
+          {nextHeading.text}
+        </span>
+        <span class="outline-action font-mono text-xs">
+          <span>See more</span>
+          <Chevron aria-hidden="true" focusable="false" />
+        </span>
+      </button>
+    )}
+  </nav>
+</div>
+
+<style>
+  /* Animate the join once so the button and the open drawer move as one. */
+  @property --nav-reveal {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+  }
+
+  .post-contents {
+    font: 400 0.875rem/1.4 var(--reader-serif);
+    color: var(--reader-ink);
+  }
+
+  .section-bar, .outline-toggle { display: none; }
+
+  nav {
+    display: block;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  nav:not(:popover-open) {
+    --outline-width: 14rem;
+    position: relative;
+    inset: auto;
+    width: min(100%, var(--outline-width));
+    margin: 0;
+    border: 0;
+    color: inherit;
+    background: none;
+  }
+
+  @media (min-width: 68rem) {
+    /* Keep the sticky anchor in the article flow without widening the prose. */
+    .post-contents {
+      position: sticky;
+      top: 3rem;
+      height: 0;
+    }
+
+    nav:not(:popover-open) {
+      position: absolute;
+      top: -1rem;
+      right: calc(100% + min(4vw, 4rem));
+      width: min(var(--outline-width), 46vw - 21.5rem);
+      max-height: calc(100dvh - max(3rem, var(--article-top, 0px)));
+    }
+  }
+
+  ol {
+    --fade: 1rem;
+    position: relative;
+    list-style: none;
+    margin: 0;
+    max-height: inherit;
+    padding: var(--fade) 0;
+    overflow-y: auto;
+    scroll-padding-block: var(--fade);
+    scrollbar-width: thin;
+    mask-image: linear-gradient(transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
+  }
+
+  li { margin: 0; line-height: inherit; }
+
+  ol a {
+    display: block;
+    padding: 0.3125rem 0.25rem 0.3125rem calc(0.875rem + var(--indent, 0rem));
+    text-decoration: none;
+    color: var(--reader-muted);
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+    transition: color 150ms;
+  }
+
+  a:is([aria-current], :hover, :focus-visible) { color: var(--reader-ink); }
+  a:focus-visible { outline: 1px solid; outline-offset: -1px; }
+
+  ol::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 2px;
+    height: 1em;
+    pointer-events: none;
+    border-radius: 1px;
+    background: currentColor;
+    transform: translateY(calc(var(--marker, -1em) - 50%));
+  }
+
+  @media (width < 68rem) {
+    .post-contents {
+      --nav-reveal: 0;
+      --section-top: calc(var(--nav-inset) + (var(--nav-row) + 2px) * var(--nav-reveal));
+      --section-height: 2.125rem;
+      --section-padding: clamp(0.625rem, var(--nav-padding) - var(--nav-trim) / 2, 0.75rem);
+      --tap-height: 2.75rem;
+      --overlap: calc(1rem * var(--nav-reveal));
+      --nav-trim: calc(0.75rem * var(--nav-reveal));
+      --accent: light-dark(var(--color-blue-700), var(--color-blue-300));
+      margin-top: -1rem;
+      margin-bottom: calc(var(--section-offset) - 4rem);
+    }
+
+    :global(body:has([data-site-nav-visible="true"], .site-nav :focus-visible)) .post-contents { --nav-reveal: 1; }
+
+    .post-contents:has(:popover-open) { height: var(--inline-height); }
+
+    nav:not(:popover-open) ol {
+      overflow: visible;
+      mask-image: none;
+    }
+
+    @media (scripting: enabled) {
+      nav:not(:popover-open):has(.outline-toggle) ol { padding-bottom: 0; }
+      nav:not(:popover-open):has(.outline-toggle[aria-expanded="false"]) .extra-heading { display: none; }
+
+      nav:not(:popover-open) .outline-toggle { display: block; text-align: left; max-width: 100%; }
+
+      .outline-toggle[aria-expanded="true"] .outline-hint { display: none; }
+      .outline-toggle[aria-expanded="true"] :global(svg) { transform: rotate(180deg); }
+      .outline-toggle :global(svg) { width: 1rem; }
+      .outline-toggle:is(:hover, :focus-visible) { color: var(--accent); }
+      .outline-toggle:focus-visible { outline: none; }
+
+      .outline-hint {
+        display: block;
+        padding: 0.3125rem 0.25rem 0 calc(0.875rem + var(--indent));
+        color: var(--reader-muted);
+        mask-image: linear-gradient(#000b, transparent 95%);
+      }
+
+      .outline-action {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        width: fit-content;
+        min-height: var(--tap-height);
+        padding-inline: 0.875rem;
+        border-radius: 0.5rem;
+      }
+    }
+
+    .section-bar, nav:popover-open {
+      background-color: light-dark(rgb(224 224 224 / 85%), rgb(6 6 6 / 88%));
+    }
+
+    .section-bar:has(button:not([hidden])) {
+      display: block;
+      top: calc(var(--section-top) - var(--overlap));
+      padding-top: var(--overlap);
+      z-index: 2;
+      box-shadow: 0 4px 14px #0000000a;
+    }
+
+    :global(body:has(.site-nav [aria-expanded="true"])) .section-bar {
+      visibility: hidden;
+      opacity: 0;
+    }
+
+    .section-bar button:not([hidden]) {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.625rem;
+      width: 100%;
+      height: var(--section-height);
+      padding-inline: var(--section-padding);
+      text-align: left;
+      color: inherit;
+      border-radius: 0.875rem;
+    }
+
+    @media (any-pointer: coarse) {
+      .section-bar button::after {
+        content: "";
+        position: absolute;
+        inset: var(--overlap) 0 auto;
+        height: var(--tap-height);
+      }
+    }
+
+    .outline-toggle:focus-visible .outline-action {
+      outline: 1px solid var(--accent);
+      outline-offset: -4px;
+    }
+
+    .section-bar button:focus-visible, nav:popover-open a:focus-visible {
+      outline: 1px solid color-mix(in srgb, currentColor 65%, transparent);
+      outline-offset: -3px;
+    }
+
+    button span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    button :global(svg) { width: min(1.5em, 1.25rem); height: auto; flex: none; }
+    button :global(svg [stroke]) { stroke: currentColor; }
+
+    .section-bar:has(+ :popover-open) {
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
+      box-shadow: none;
+    }
+
+    .section-bar:has(+ :popover-open) :global(svg) { transform: rotate(180deg); }
+
+    .post-contents::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: rgb(0 0 0 / 20%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .post-contents:has(:popover-open)::before { opacity: 1; pointer-events: auto; }
+
+    nav:popover-open {
+      --drawer-top: calc(var(--section-top) + var(--section-height) + 2px);
+      top: var(--drawer-top);
+      bottom: auto;
+      margin-block: 0;
+      max-height: min(65dvh, 100dvh - var(--drawer-top) - max(1rem, env(safe-area-inset-bottom)));
+      border-top: 0;
+      border-top-left-radius: 0;
+      border-top-right-radius: 0;
+      box-shadow: 0 12px 24px -12px #0003;
+    }
+
+    nav:popover-open ol {
+      --fade: 0.25rem;
+      padding-inline: var(--fade);
+      overscroll-behavior: contain;
+    }
+
+    nav:popover-open ol::before { display: none; }
+
+    nav:popover-open a {
+      --inset: calc(var(--section-padding) - var(--fade));
+      padding: calc((var(--section-height) - 1lh) / 2) var(--inset);
+      padding-left: calc(var(--inset) + var(--indent, 0rem));
+      color: inherit;
+      border-radius: 0.5rem;
+    }
+
+    nav:popover-open a:is(:hover, :focus-visible) {
+      background: light-dark(rgb(0 0 0 / 5%), rgb(255 255 255 / 8%));
+    }
+
+    nav:popover-open a[aria-current] {
+      color: color-mix(in srgb, var(--accent) 80%, currentColor);
+      background: light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 13%));
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .post-contents { transition: --nav-reveal 400ms var(--nav-ease); }
+    .section-bar { transition: opacity 250ms var(--nav-ease) 100ms; }
+    .post-contents::before { transition: opacity 300ms var(--nav-ease); }
+    button :global(svg) { transition: transform 400ms var(--nav-ease); }
+    nav:popover-open { animation: unfold 400ms var(--nav-ease); }
+    ol::before { transition: transform 240ms var(--nav-ease); }
+  }
+
+  @keyframes unfold {
+    from { clip-path: inset(0 0 100% round 0 0 1rem 1rem); }
+    to { clip-path: inset(0 0 0 round 0 0 1rem 1rem); }
+  }
+
+  @media print {
+    .section-bar, .post-contents { display: none; }
+  }
+</style>
+
+<script>
+  import { track } from "@/lib/analytics";
+
+  document.addEventListener("astro:page-load", () => {
+    const nav = document.getElementById("post-outline");
+    const container = nav?.parentElement;
+    const article = document.getElementById("post-start");
+    const label = document.getElementById("current-section");
+    const button = label?.closest("button");
+    const list = nav?.querySelector("ol");
+    if (!nav || !container || !article || !label || !button || !list) return;
+
+    // Only offer an intro when prose precedes the first section.
+    const intro = list.querySelector("li");
+    if (intro && !article.firstElementChild?.matches("h2,h3,h4,h5,h6")) {
+      intro.hidden = false;
+    }
+    const links = list.querySelectorAll<HTMLAnchorElement>("li:not([hidden]) a");
+    const sections = Array.from(links).flatMap((link) => {
+      const heading = document.getElementById(link.getAttribute("href")?.slice(1) ?? "");
+      return heading ? [{ heading, link, top: 0, height: 0 }] : [];
+    });
+    if (!sections.length) return;
+
+    let active: HTMLAnchorElement | undefined;
+    let current: (typeof sections)[number] | undefined;
+    let width = window.innerWidth;
+    let position = 0;
+    let offset = 0;
+    let lineHeight = 0;
+
+    const positionMarker = () => {
+      if (!active || !list.clientHeight) return;
+      const top = active.offsetTop;
+      const bottom = top + active.offsetHeight;
+      const middle = (top + bottom) / 2;
+      const fade = parseFloat(getComputedStyle(list).paddingTop);
+      list.style.setProperty("--marker", `${middle}px`);
+      // Scroll the outline alone. Moving the page here would disrupt reading.
+      if (top < list.scrollTop + fade || bottom > list.scrollTop + list.clientHeight - fade) {
+        list.scrollTop = middle - list.clientHeight / 2;
+      }
+    };
+
+    const currentSection = (position: number) => {
+      const remaining = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+      if (window.scrollY > 0 && remaining <= 1) {
+        // Several short final sections can share the same scroll position.
+        return sections.find(({ top, link }) =>
+          link.hash === location.hash && top >= position - 1
+        ) ?? sections.at(-1);
+      }
+      // Allow half a line for small shifts as fonts and equations settle.
+      return sections.findLast(({ top }) => top <= position + lineHeight / 2);
+    };
+
+    const sync = () => {
+      const articleTop = article.getBoundingClientRect().top;
+      position = offset - articleTop;
+      current = currentSection(position);
+      // Fit the outline in the visible space while the header scrolls away.
+      nav.style.setProperty("--article-top", `${Math.max(0, articleTop)}px`);
+      const title = current?.link.textContent ?? "Contents";
+      if (label.textContent !== title) label.textContent = title;
+      button.toggleAttribute("hidden", !current);
+      if (!current && nav.matches(":popover-open")) nav.hidePopover();
+      const { link } = current ?? sections[0];
+      if (active === link) return;
+      active?.removeAttribute("aria-current");
+      active = link;
+      active.setAttribute("aria-current", "location");
+      positionMarker();
+    };
+
+    const refresh = () => {
+      // A rotation can rewrap the prose and move the whole outline in or out of flow.
+      // Keep the reader at the same fraction of their section on width changes.
+      const anchor = width !== window.innerWidth ? current : undefined;
+      width = window.innerWidth;
+      const progress = anchor?.height ? Math.max(0, position - anchor.top) / anchor.height : 0;
+      if (nav.matches(":popover-open") && !label.offsetWidth) nav.hidePopover();
+      const style = getComputedStyle(article);
+      offset = parseFloat(style.scrollMarginTop);
+      lineHeight = parseFloat(style.lineHeight);
+      const bounds = article.getBoundingClientRect();
+      let bottom = bounds.height;
+      for (let i = sections.length - 1; i >= 0; i--) {
+        const section = sections[i];
+        section.top = section.heading.getBoundingClientRect().top - bounds.top;
+        section.height = bottom - section.top;
+        bottom = section.top;
+      }
+      if (anchor) {
+        window.scrollBy({ top: bounds.top + anchor.top + progress * anchor.height - offset, behavior: "instant" });
+      }
+      sync();
+      positionMarker();
+    };
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    const observer = new ResizeObserver((entries) => {
+      if (entries.some(({ target }) => target === article)) refresh();
+      else positionMarker();
+    });
+    observer.observe(article);
+    observer.observe(list);
+    observer.observe(nav);
+    window.addEventListener("scroll", sync, { passive: true, signal });
+    window.addEventListener("hashchange", sync, { signal });
+    window.addEventListener("resize", refresh, { signal });
+
+    const toggle = nav.querySelector<HTMLButtonElement>(".outline-toggle");
+    const toggleLabel = toggle?.querySelector(".outline-action span");
+    const firstExtra = list.querySelector<HTMLAnchorElement>(".extra-heading a");
+    if (toggle && toggleLabel && firstExtra) {
+      toggle.addEventListener("click", () => {
+        const expand = toggle.getAttribute("aria-expanded") === "false";
+        const bottom = toggle.getBoundingClientRect().bottom;
+        toggle.setAttribute("aria-expanded", String(expand));
+        toggleLabel.textContent = expand ? "See less" : "See more";
+        if (expand) {
+          track("article_contents_expand");
+          firstExtra.focus({ preventScroll: true });
+        } else {
+          // Keep the toggle in place when the headings above it disappear.
+          window.scrollBy({ top: toggle.getBoundingClientRect().bottom - bottom, behavior: "instant" });
+        }
+      }, { signal });
+    }
+
+    nav.addEventListener("beforetoggle", (event) => {
+      // The same outline moves to the top layer, so reserve its space in the article.
+      if (event.newState === "open") {
+        container.style.setProperty("--inline-height", `${container.getBoundingClientRect().height}px`);
+      }
+    }, { signal });
+    nav.addEventListener("click", (event) => {
+      if (!(event.target instanceof HTMLAnchorElement)) return;
+      track("article_section_jump");
+      if (nav.matches(":popover-open")) nav.hidePopover();
+      // ClientRouter can update the hash without a scroll or hashchange event.
+      requestAnimationFrame(sync);
+    }, { signal });
+    document.addEventListener("astro:before-swap", () => {
+      controller.abort();
+      observer.disconnect();
+    }, { once: true });
+    refresh();
+  });
+</script>

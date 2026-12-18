@@ -1,5 +1,9 @@
 {
   "mcpServers": {
+    "analytics-mcp": {
+      "command": "sh",
+      "args": ["${workspaceFolder}/scripts/analytics-mcp.sh"]
+    },
     "context7": {
       "command": "bunx",
       "args": ["-y", "@upstash/context7-mcp"]

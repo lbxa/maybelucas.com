@@ -1,24 +1,60 @@
-<!-- Google tag (gtag.js) -->
-<script
-  type="text/partytown"
-  is:inline
-  async
-  src="https://www.googletagmanager.com/gtag/js?id=G-90PM2761DG"></script>
-<script type="text/partytown" is:inline>
-  window.dataLayer = window.dataLayer || [];
-  function gtag() {
-    dataLayer.push(arguments);
-  }
-  gtag("js", new Date());
+---
+import { productionHosts } from "@/lib/analytics";
+---
 
-  // This should ALWAYS be set before the gtag("config", "G-XXXXXXXXXX"); line
-  // collect anonymous user data
-  // gtag("consent", "default", {
-  //   ad_storage: "denied",
-  //   ad_user_data: "denied",
-  //   ad_personalization: "denied",
-  //   analytics_storage: "denied",
-  // });
+<script define:vars={{ productionHosts }}>
+  (() => {
+    if (!productionHosts.includes(location.hostname) || window.gtag) return;
 
-  gtag("config", "G-90PM2761DG");
+    const measurementId = "G-90PM2761DG";
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () {
+      window.dataLayer.push(arguments);
+    };
+
+    // The live Google tag links these domains and tracks ClientRouter history changes.
+    window.gtag("js", new Date());
+    window.gtag("config", measurementId);
+
+    const tag = document.createElement("script");
+    tag.async = true;
+    tag.src = "https://www.googletagmanager.com/gtag/js?id=" + measurementId;
+    document.head.append(tag);
+  })();
+</script>
+
+<script>
+  import { productionHosts, track } from "@/lib/analytics";
+
+  document.addEventListener("astro:page-load", () => {
+    if (!productionHosts.includes(location.hostname)) return;
+
+    for (const detail of document.querySelectorAll<HTMLDetailsElement>("details.toggle")) {
+      let open = detail.open;
+      detail.addEventListener("toggle", () => {
+        if (!open && detail.open) track("detail_expand");
+        open = detail.open;
+      });
+    }
+
+    // Count a completed drag, never the automatic rotation or individual pointer moves.
+    for (const canvas of document.querySelectorAll<HTMLCanvasElement>("canvas[data-model-canvas]")) {
+      const figure = canvas.closest("figure");
+      if (!figure) continue;
+      const model = figure.hasAttribute("data-gladiator-model") ? "gladiator"
+        : figure.hasAttribute("data-lady-justice-model") ? "lady_justice" : "cad";
+      let start: PointerEvent | undefined;
+      canvas.addEventListener("pointerdown", (event) => {
+        if (event.isPrimary && event.button === 0 && figure.dataset.state === "ready") start = event;
+      });
+      canvas.addEventListener("pointercancel", () => { start = undefined; });
+      canvas.addEventListener("pointerup", (event) => {
+        if (event.pointerId !== start?.pointerId) return;
+        if (Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) >= 6) {
+          track("model_drag", model);
+        }
+        start = undefined;
+      });
+    }
+  });
 </script>

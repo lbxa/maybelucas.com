@@ -1,4 +1,5 @@
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
+import { track } from "@/lib/analytics";
 import closeIcon from "@hugeicons/static/icons/cancel-01.svg?raw";
 import fitIcon from "@hugeicons/static/icons/fit-to-screen.svg?raw";
 import minusIcon from "@hugeicons/static/icons/minus-sign.svg?raw";
@@ -61,6 +62,7 @@ export default function ImageViewer() {
     setZoom(1);
     setImage(next);
     dialog.showModal();
+    track("image_open");
     closeButton.focus({ preventScroll: true });
   }
 
@@ -73,6 +75,7 @@ export default function ImageViewer() {
     const bounds = stage.getBoundingClientRect();
     const cx = bounds.left + stage.clientWidth / 2;
     const cy = bounds.top + stage.clientHeight / 2;
+    track("image_zoom", next === 1 ? "fit" : next > zoom() ? "in" : "out");
     setZoom(next);
     if (!before.width || !before.height) return;
     const after = photo.getBoundingClientRect();

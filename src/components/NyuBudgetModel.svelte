@@ -2,6 +2,7 @@
   import mapboxgl from 'mapbox-gl';
   import 'mapbox-gl/dist/mapbox-gl.css';
   import { onDestroy, onMount, tick } from 'svelte';
+  import { track } from '@/lib/analytics';
 
   type CurrencyCode = 'USD' | 'AUD';
   type ComparisonView = 'map' | 'list';
@@ -2645,6 +2646,12 @@
     });
   }
 
+  function switchComparison(view: ComparisonView) {
+    if (view === comparisonView) return;
+    comparisonView = view;
+    track('budget_compare', view);
+  }
+
   function comparisonTabClass(view: ComparisonView) {
     const active = comparisonView === view;
     return cn(
@@ -3258,7 +3265,7 @@
               aria-pressed={comparisonView === 'map'}
               class={comparisonTabClass('map')}
               type="button"
-              onclick={() => (comparisonView = 'map')}
+              onclick={() => switchComparison('map')}
             >
               Map
             </button>
@@ -3267,7 +3274,7 @@
               aria-pressed={comparisonView === 'list'}
               class={comparisonTabClass('list')}
               type="button"
-              onclick={() => (comparisonView = 'list')}
+              onclick={() => switchComparison('list')}
             >
               List
             </button>

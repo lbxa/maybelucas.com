@@ -1,4 +1,4 @@
-import { createSignal, onMount, onCleanup, createEffect } from 'solid-js';
+import { createSignal, onMount, onCleanup } from 'solid-js';
 import type { GameState, InputState } from './tetris-types';
 import { GameStatus, GRID, TIMING, KEY_MAPPINGS, getGravity } from './tetris-types';
 import {
