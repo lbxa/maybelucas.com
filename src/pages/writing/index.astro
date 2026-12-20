@@ -6,6 +6,7 @@ import dayjs from "dayjs";
 import ContentLayout from "@layouts/ContentLayout.astro";
 import ReadingTime from "@components/ReadingTime.astro";
 import Title from "@/components/Title.astro";
+import { countWords, estimateReadingMinutes } from "@/lib/readingMetrics";
 
 const pageTitle = "All my writing";
 const pageDescription =
@@ -17,6 +18,21 @@ const dateFormat = "D MMM";
 const writing = (await getCollection("blog")).sort((a, b) =>
   dayjs(a.data.date).isBefore(dayjs(b.data.date)) ? 1 : -1,
 );
+
+const totals = writing.reduce(
+  (totals, post) => {
+    const words = countWords(post.body ?? "");
+    return {
+      words: totals.words + words,
+      minutes: totals.minutes + estimateReadingMinutes(words),
+    };
+  },
+  { words: 0, minutes: 0 },
+);
+const oldestPost = writing.at(-1);
+const yearsWriting = oldestPost
+  ? Math.max(0, dayjs().diff(oldestPost.data.date, "year", true))
+  : 0;
 
 const writingByYear = writing.reduce<Array<{ year: string; entries: typeof writing }>>(
   (groups, post) => {
@@ -42,19 +58,28 @@ const writingByYear = writing.reduce<Array<{ year: string; entries: typeof writi
   url={canonicalPath}
   type="website"
 >
-  <section class="flex items-baseline justify-between">
+  <header class="mb-2xl [&_h1]:mb-sm">
     <Title>Writing</Title>
-    <a
-      href="/rss"
-      type="application/rss+xml"
-      class="py-sm font-mono text-sm"
-      data-astro-reload
-      data-astro-prefetch="false"
-      data-no-preview
-    >
-      <Rss class="mr-1.5 inline-block size-4 align-[-0.2em] [&_path]:stroke-current" aria-hidden="true" focusable="false" />RSS feed
-    </a>
-  </section>
+    <div class="flex flex-wrap items-baseline gap-x-md gap-y-xs font-mono text-xs text-gray-600 sm:gap-x-2 dark:text-ivory/60">
+      <span class="whitespace-nowrap">{totals.words.toLocaleString("en-US")} words</span>
+      <span class="whitespace-nowrap">
+        <span aria-hidden="true" class="mr-2 hidden sm:inline">·</span>{totals.minutes.toLocaleString("en-US")} {totals.minutes === 1 ? "min" : "mins"}
+      </span>
+      <span class="whitespace-nowrap">
+        <span aria-hidden="true" class="mr-2 hidden sm:inline">·</span>{yearsWriting.toFixed(1)} years writing
+      </span>
+      <a
+        href="/rss"
+        type="application/rss+xml"
+        class="ml-auto whitespace-nowrap"
+        data-astro-reload
+        data-astro-prefetch="false"
+        data-no-preview
+      >
+        <Rss class="mr-1.5 inline-block size-3.5 align-[-0.2em] [&_path]:stroke-current" aria-hidden="true" focusable="false" />RSS feed
+      </a>
+    </div>
+  </header>
   <section class="flex flex-col gap-2xl">
     {
       writingByYear.map(({ year, entries }) => (
