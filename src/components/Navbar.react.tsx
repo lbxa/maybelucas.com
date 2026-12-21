@@ -220,7 +220,7 @@ export default function NavbarReact() {
           >
             <div className="min-h-0 overflow-hidden">
               <div
-                className="flex flex-col justify-between gap-5 px-(--nav-padding) pb-4 min-[30rem]:flex-row min-[30rem]:items-center"
+                className="flex flex-col justify-between gap-5 px-(--nav-padding) pb-4 md:flex-row md:items-center"
                 style={{
                   opacity: isOpen ? 1 : 0,
                   transition: isOpen
@@ -228,7 +228,7 @@ export default function NavbarReact() {
                     : `opacity 200ms ${EASE}`,
                 }}
               >
-                <div className={`${LINK_GRID} shrink-0 gap-y-4 max-[30rem]:[&>:nth-child(odd)]:col-span-2 min-[30rem]:gap-y-2 md:gap-y-1.5`}>
+                <div className={`${LINK_GRID} shrink-0 gap-y-4 max-[30rem]:[&>:nth-child(odd)]:col-span-2 min-[30rem]:max-md:grid-cols-3 md:gap-y-1.5`}>
                   {expandedLinks.map((link) => (
                     <a
                       key={link.href}
@@ -256,10 +256,10 @@ export default function NavbarReact() {
                     </span>
                   </button>
                 </div>
-                <figure className="shrink-0 font-serif text-shark-700 dark:text-shark-200 max-[22.5rem]:hidden max-[30rem]:[@media(max-height:22rem)]:hidden">
+                <figure className="hidden shrink-0 font-serif text-shark-700 dark:text-shark-200 md:block">
                   <blockquote
                     cite="https://www.poetryfoundation.org/poems/46473/if---"
-                    className="m-0 text-left text-[0.8125rem] leading-normal tracking-tight not-italic sm:text-sm sm:font-light sm:tracking-normal"
+                    className="m-0 text-left text-sm leading-normal font-light tracking-normal not-italic"
                   >
                     <span className="block text-balance">
                       If you can dream—and not make dreams your master;
@@ -274,7 +274,7 @@ export default function NavbarReact() {
                       And treat those two impostors just the same;
                     </span>
                   </blockquote>
-                  <figcaption className="mt-2 text-xs tracking-normal text-shark-600 dark:text-shark-300 min-[30rem]:text-right">
+                  <figcaption className="mt-2 text-right text-xs tracking-normal text-shark-600 dark:text-shark-300">
                     <cite>If—</cite> by Rudyard Kipling (1910)
                   </figcaption>
                 </figure>

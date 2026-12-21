@@ -6,7 +6,7 @@ import dayjs from "dayjs";
 import ContentLayout from "@layouts/ContentLayout.astro";
 import ReadingTime from "@components/ReadingTime.astro";
 import Title from "@/components/Title.astro";
-import { countWords, estimateReadingMinutes } from "@/lib/readingMetrics";
+import WritingTimeline from "@components/WritingTimeline.astro";
 
 const pageTitle = "All my writing";
 const pageDescription =
@@ -18,21 +18,6 @@ const dateFormat = "D MMM";
 const writing = (await getCollection("blog")).sort((a, b) =>
   dayjs(a.data.date).isBefore(dayjs(b.data.date)) ? 1 : -1,
 );
-
-const totals = writing.reduce(
-  (totals, post) => {
-    const words = countWords(post.body ?? "");
-    return {
-      words: totals.words + words,
-      minutes: totals.minutes + estimateReadingMinutes(words),
-    };
-  },
-  { words: 0, minutes: 0 },
-);
-const oldestPost = writing.at(-1);
-const yearsWriting = oldestPost
-  ? Math.max(0, dayjs().diff(oldestPost.data.date, "year", true))
-  : 0;
 
 const writingByYear = writing.reduce<Array<{ year: string; entries: typeof writing }>>(
   (groups, post) => {
@@ -58,38 +43,32 @@ const writingByYear = writing.reduce<Array<{ year: string; entries: typeof writi
   url={canonicalPath}
   type="website"
 >
-  <header class="mb-2xl [&_h1]:mb-sm">
+  <header class="mb-10 md:mb-3xl [&_h1]:mb-lg">
     <Title>Writing</Title>
-    <div class="flex flex-wrap items-baseline gap-x-md gap-y-xs font-mono text-xs text-gray-600 sm:gap-x-2 dark:text-ivory/60">
-      <span class="whitespace-nowrap">{totals.words.toLocaleString("en-US")} words</span>
-      <span class="whitespace-nowrap">
-        <span aria-hidden="true" class="mr-2 hidden sm:inline">·</span>{totals.minutes.toLocaleString("en-US")} {totals.minutes === 1 ? "min" : "mins"}
-      </span>
-      <span class="whitespace-nowrap">
-        <span aria-hidden="true" class="mr-2 hidden sm:inline">·</span>{yearsWriting.toFixed(1)} years writing
-      </span>
-      <a
-        href="/rss"
-        type="application/rss+xml"
-        class="ml-auto whitespace-nowrap"
-        data-astro-reload
-        data-astro-prefetch="false"
-        data-no-preview
-      >
-        <Rss class="mr-1.5 inline-block size-3.5 align-[-0.2em] [&_path]:stroke-current" aria-hidden="true" focusable="false" />RSS feed
-      </a>
-    </div>
+    <WritingTimeline entries={writing} />
   </header>
   <section class="flex flex-col gap-2xl">
     {
-      writingByYear.map(({ year, entries }) => (
+      writingByYear.map(({ year, entries }, index) => (
         <section aria-labelledby={`writing-${year}`}>
-          <h2
-            id={`writing-${year}`}
-            class="!mt-0 !mb-lg font-mono !text-xs !leading-snug font-medium tracking-normal text-gray-600 dark:text-ivory/60"
-          >
-            {year}
-          </h2>
+          <div class="mb-lg flex items-center justify-between gap-md font-mono text-xs text-gray-600 dark:text-ivory/60">
+            <h2 id={`writing-${year}`} class="!my-0 font-mono !text-xs !leading-snug font-medium tracking-normal">
+              {year}
+            </h2>
+            {index === 0 && (
+              <a
+                href="/rss"
+                type="application/rss+xml"
+                class="-my-md inline-flex items-center gap-1.5 py-md"
+                data-astro-reload
+                data-astro-prefetch="false"
+                data-no-preview
+              >
+                <Rss class="size-3.5 [&_path]:stroke-current" aria-hidden="true" focusable="false" />
+                Subscribe via RSS
+              </a>
+            )}
+          </div>
           {entries.map((p) => (
             <article class="mb-xl grid grid-cols-[minmax(0,1fr)_auto] gap-x-md gap-y-xs sm:gap-x-lg">
               <a
