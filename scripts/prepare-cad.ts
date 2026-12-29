@@ -1,13 +1,11 @@
-/// <reference lib="webworker" />
-
+// Run bun run prepare-cad when the source assembly changes.
+import { Document, NodeIO } from "@gltf-transform/core";
+import { EXTMeshoptCompression } from "@gltf-transform/extensions";
+import { reorder, weld } from "@gltf-transform/functions";
+import { MeshoptEncoder } from "meshoptimizer";
 import * as THREE from "three";
 import { VRMLLoader } from "three/addons/loaders/VRMLLoader.js";
-import type {
-  VrmlCadGeometryData,
-  VrmlCadMaterialData,
-  VrmlCadStartMessage,
-  VrmlCadWorkerMessage,
-} from "./VrmlCadModel.types";
+import type { VrmlCadMaterialData } from "../src/components/VrmlCadModel/VrmlCadModel.types";
 
 interface SourceMesh {
   key: string;
@@ -22,53 +20,16 @@ interface GeometryPlan {
   vertexCount: number;
 }
 
-interface GeometryBuffer extends VrmlCadGeometryData {
+interface GeometryBuffer {
+  colors: Float32Array<ArrayBuffer> | null;
+  material: VrmlCadMaterialData;
+  normals: Float32Array<ArrayBuffer> | null;
+  partOffsets: Float32Array<ArrayBuffer>;
+  positions: Float32Array<ArrayBuffer>;
   offset: number;
 }
 
-const workerScope = self;
-let loadingStarted = false;
 const EXPLODE_OFFSET_SCALE = 0.34;
-
-const postStatus = (message: string): void => {
-  const payload: VrmlCadWorkerMessage = { type: "status", message };
-  workerScope.postMessage(payload);
-};
-
-const readStartMessage = (value: unknown): VrmlCadStartMessage | null => {
-  if (typeof value !== "object" || value === null) return null;
-
-  const modelUrl = Reflect.get(value, "modelUrl");
-  const basePath = Reflect.get(value, "basePath");
-  if (typeof modelUrl !== "string" || typeof basePath !== "string") return null;
-
-  return { modelUrl, basePath };
-};
-
-const fetchVrmlSource = async (modelUrl: string): Promise<string> => {
-  const response = await fetch(modelUrl);
-  if (!response.ok) {
-    throw new Error(`The CAD asset request failed with status ${response.status}.`);
-  }
-
-  const isCompressedAsset = new URL(modelUrl, workerScope.location.href).pathname.endsWith(
-    ".gz",
-  );
-  const serverDecompressesResponse = response.headers
-    .get("content-encoding")
-    ?.toLowerCase()
-    .includes("gzip");
-  if (!isCompressedAsset || serverDecompressesResponse) {
-    return response.text();
-  }
-
-  if (!response.body || !("DecompressionStream" in workerScope)) {
-    throw new Error("This browser cannot decompress the CAD asset.");
-  }
-
-  const decompressed = response.body.pipeThrough(new DecompressionStream("gzip"));
-  return new Response(decompressed).text();
-};
 
 const describeMaterial = (material: THREE.Material): VrmlCadMaterialData => {
   if (material instanceof THREE.MeshPhongMaterial) {
@@ -258,7 +219,7 @@ const disposeParsedScene = (scene: THREE.Scene): void => {
   for (const material of materials) material.dispose();
 };
 
-const buildGeometryData = (scene: THREE.Scene): VrmlCadGeometryData[] => {
+const buildGeometryData = (scene: THREE.Scene) => {
   const { plans, sources } = planGeometry(scene);
   const buffers = allocateGeometryBuffers(plans);
   copyGeometry(sources, buffers);
@@ -267,53 +228,36 @@ const buildGeometryData = (scene: THREE.Scene): VrmlCadGeometryData[] => {
   return Array.from(buffers.values(), ({ offset: _offset, ...geometry }) => geometry);
 };
 
-const collectTransferables = (geometries: VrmlCadGeometryData[]): Transferable[] => {
-  const transferables: Transferable[] = [];
-  for (const geometry of geometries) {
-    if (geometry.positions.buffer instanceof ArrayBuffer) {
-      transferables.push(geometry.positions.buffer);
-    }
-    if (geometry.normals?.buffer instanceof ArrayBuffer) {
-      transferables.push(geometry.normals.buffer);
-    }
-    if (geometry.colors?.buffer instanceof ArrayBuffer) {
-      transferables.push(geometry.colors.buffer);
-    }
-    if (geometry.partOffsets.buffer instanceof ArrayBuffer) {
-      transferables.push(geometry.partOffsets.buffer);
-    }
-  }
-  return transferables;
-};
+const source = await Bun.file("public/models/cad/engine.wrl").text();
+const scene = new VRMLLoader().parse(source, "");
+const document = new Document();
+const buffer = document.createBuffer();
+const assembly = document.createScene();
+const attribute = (values: Float32Array<ArrayBuffer>) =>
+  document.createAccessor().setType("VEC3").setArray(values).setBuffer(buffer);
 
-const toErrorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : "The CAD asset could not be processed.";
+// One mesh per material preserves the draw-call budget. Keep each part's
+// displacement in the vertex key so welding never joins moving parts.
+for (const geometry of buildGeometryData(scene)) {
+  const primitive = document.createPrimitive()
+    .setAttribute("POSITION", attribute(geometry.positions))
+    .setAttribute("_PARTOFFSET", attribute(geometry.partOffsets));
+  if (geometry.normals) primitive.setAttribute("NORMAL", attribute(geometry.normals));
+  if (geometry.colors) primitive.setAttribute("COLOR_0", attribute(geometry.colors));
 
-const loadModel = async ({ modelUrl, basePath }: VrmlCadStartMessage): Promise<void> => {
-  try {
-    postStatus("Downloading CAD model…");
-    const source = await fetchVrmlSource(modelUrl);
+  // glTF's standard materials cannot represent the original Phong lighting.
+  const mesh = document.createMesh().addPrimitive(primitive)
+    .setExtras({ cadMaterial: geometry.material });
+  assembly.addChild(document.createNode().setMesh(mesh));
+}
 
-    postStatus("Parsing CAD model…");
-    const scene = new VRMLLoader().parse(source, basePath);
-
-    postStatus("Preparing CAD geometry…");
-    const geometries = buildGeometryData(scene);
-    const payload: VrmlCadWorkerMessage = { type: "ready", geometries };
-    workerScope.postMessage(payload, collectTransferables(geometries));
-  } catch (error) {
-    const payload: VrmlCadWorkerMessage = {
-      type: "error",
-      message: toErrorMessage(error),
-    };
-    workerScope.postMessage(payload);
-  }
-};
-
-workerScope.addEventListener("message", (event: MessageEvent<unknown>) => {
-  const message = readStartMessage(event.data);
-  if (!message || loadingStarted) return;
-
-  loadingStarted = true;
-  void loadModel(message);
-});
+await MeshoptEncoder.ready;
+await document.transform(weld(), reorder({ encoder: MeshoptEncoder, target: "size" }));
+document.createExtension(EXTMeshoptCompression).setRequired(true);
+const io = new NodeIO()
+  .registerExtensions([EXTMeshoptCompression])
+  .registerDependencies({ "meshopt.encoder": MeshoptEncoder });
+const glb = await io.writeBinary(document);
+if (glb.byteLength > 25 * 1024 * 1024) throw new Error("Engine exceeds the static asset limit.");
+await Bun.write("public/models/cad/engine.glb", glb);
+console.log(`Packed ${document.getRoot().listMeshes().length} batches into ${glb.byteLength} bytes.`);

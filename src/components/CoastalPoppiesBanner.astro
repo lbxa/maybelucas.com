@@ -58,6 +58,12 @@ import videoUrl from "@/assets/animations/coastal-poppies.mp4?url";
     }, { signal });
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // Closing switches the scene from fixed to absolute. Start the collapse at
+    // its current screen position even when the reader is halfway down the page.
+    const prepareCollapse = () => {
+      const offset = Math.max(0, -banner.getBoundingClientRect().top);
+      banner.style.setProperty("--collapse-offset", `${offset}px`);
+    };
     const connection = "connection" in navigator ? navigator.connection : undefined;
     const saveData = connection && typeof connection === "object" &&
       "saveData" in connection && connection.saveData === true;
@@ -103,12 +109,14 @@ import videoUrl from "@/assets/animations/coastal-poppies.mp4?url";
     reducedMotion.addEventListener("change", updatePlayback, { signal });
     // The film ends in full bloom. Replay it only when opening a finished scene.
     banner.addEventListener("click", () => {
+      if (banner.open) prepareCollapse();
       if (!banner.open && video.ended && !reducedMotion.matches) video.currentTime = 0;
       allowPlayback();
     }, { signal });
     document.addEventListener("keydown", (event) => {
       if (!banner.open || event.key !== "Escape" || event.defaultPrevented) return;
       if (document.querySelector('dialog[open], nav [aria-expanded="true"]')) return;
+      prepareCollapse();
       banner.open = false;
     }, { signal });
 
@@ -175,6 +183,7 @@ import videoUrl from "@/assets/animations/coastal-poppies.mp4?url";
     position: absolute;
     z-index: 11;
     inset: 0;
+    top: calc(var(--collapse-offset, 0px) * var(--poppy-expansion));
     height: var(--scene-height);
     overflow: hidden;
     background: #cbd7db;
@@ -332,6 +341,7 @@ import videoUrl from "@/assets/animations/coastal-poppies.mp4?url";
 
   .coastal-poppies-banner[open] .coastal-scene {
     position: fixed;
+    top: 0;
   }
 
   .coastal-poppies-banner[open] video {

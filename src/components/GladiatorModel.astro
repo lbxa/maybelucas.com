@@ -32,8 +32,6 @@
   .gladiator-model {
     margin: 1.25rem 0 2.5rem;
     contain: layout paint style;
-    content-visibility: auto;
-    contain-intrinsic-size: auto 32rem;
   }
 
   .model-viewport {
@@ -158,6 +156,8 @@
 </style>
 
 <script>
+  import { ModelViewport } from "@/lib/modelViewport";
+
   type ThreeModule = typeof import("three");
   type ThreeGroup = import("three").Group;
   type ThreePerspectiveCamera = import("three").PerspectiveCamera;
@@ -184,7 +184,7 @@
     private readonly status: HTMLElement;
     private readonly viewportObserver: IntersectionObserver | null;
     private readonly reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    private resizeObserver: ResizeObserver | null = null;
+    private viewport: ModelViewport | null = null;
     private three: ThreeModule | null = null;
     private scene: ThreeScene | null = null;
     private camera: ThreePerspectiveCamera | null = null;
@@ -312,7 +312,6 @@
         this.observeThemeChanges();
         this.applyThemeLighting();
         this.setState("ready", "3D sculpture ready");
-        this.resize();
       } catch (error) {
         if (this.disposed) return;
         console.error("Unable to load the gladiator model", error);
@@ -397,8 +396,7 @@
       this.canvas.addEventListener("pointerup", this.onPointerEnd);
       this.canvas.addEventListener("pointercancel", this.onPointerEnd);
 
-      this.resizeObserver = new ResizeObserver(this.resize);
-      this.resizeObserver.observe(this.canvas);
+      this.viewport = new ModelViewport(this.canvas, () => this.queueRender());
     }
 
     private readonly onPointerDown = (event: PointerEvent): void => {
@@ -438,19 +436,6 @@
       this.queueRender();
     };
 
-    private readonly resize = (): void => {
-      if (!this.renderer || !this.camera) return;
-
-      const { width, height } = this.canvas.getBoundingClientRect();
-      if (width <= 0 || height <= 0) return;
-
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, PIXEL_RATIO_CAP));
-      this.renderer.setSize(width, height, false);
-      this.camera.aspect = width / height;
-      this.frameCamera();
-      this.queueRender();
-    };
-
     private frameCamera(): void {
       const three = this.three;
       const camera = this.camera;
@@ -484,6 +469,12 @@
 
       this.renderRequest = requestAnimationFrame((time) => {
         this.renderRequest = 0;
+        const aspect = this.viewport?.update(renderer, PIXEL_RATIO_CAP);
+        if (aspect !== undefined) {
+          camera.aspect = aspect;
+          this.frameCamera();
+        }
+
         const shouldRotate = this.model !== null && this.nearViewport &&
           !document.hidden && !this.reducedMotion.matches && this.pointerId === null;
 
@@ -542,7 +533,7 @@
       if (this.disposed) return;
       this.disposed = true;
       this.viewportObserver?.disconnect();
-      this.resizeObserver?.disconnect();
+      this.viewport?.disconnect();
       this.themeObserver?.disconnect();
       this.cancelScheduledLoad();
       this.reducedMotion.removeEventListener("change", this.onAnimationStateChange);

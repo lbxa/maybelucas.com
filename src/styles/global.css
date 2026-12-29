@@ -276,7 +276,8 @@ a:has(> .inline-logo) {
 @layer base {
   code {
     @apply font-mono;
-    @apply bg-ivory/60 dark:bg-shark-900/80 backdrop-blur-sm;
+    /* A backdrop filter on wrapped inline code can blur the prose between fragments. */
+    @apply bg-ivory/60 dark:bg-shark-900/80;
     @apply text-red-400;
     padding: 0.2em 0.4em;
     border-radius: 6px;
@@ -483,7 +484,9 @@ html.dark .astro-code span {
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: 0.25rem;
+  /* Leave room for deep subscripts and stacked fractions inside the clip. */
+  margin-block: 0.75em 0.5em;
+  padding-block: 0.25em 0.75em;
 }
 
 .blog-content .katex-display > .katex {
@@ -491,11 +494,31 @@ html.dark .astro-code span {
   white-space: nowrap;
 }
 
-.blog-content .katex-display > .tag {
-  position: absolute;
-  right: 0;
-  top: 0;
-  transform: none;
+/* Give the equation and its number one scrollable row. KaTeX splits the
+   formula into several .base spans, followed by a single .tag. */
+.katex-display > .katex:has(> .katex-html > .tag) {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+}
+
+.katex-display > .katex > .katex-html:has(> .tag) {
+  display: flex;
+  align-items: baseline;
+
+  /* Match the number's column while there is room to centre the formula. */
+  &::before {
+    content: "";
+    flex: 1 0 0;
+  }
+
+  & > .tag {
+    position: static;
+    flex: 1 0 0;
+    min-width: max-content;
+    padding-left: 1em;
+    text-align: right;
+  }
 }
 
 @media (max-width: 767px) {
@@ -513,12 +536,5 @@ html.dark .astro-code span {
     /* avoid wrapping; allow horizontal scroll within container */
     white-space: nowrap;
     display: inline-block;
-  }
-
-  .katex-display > .tag {
-    position: absolute;
-    right: 0;
-    top: 0;
-    transform: none;
   }
 }

@@ -1,19 +1,32 @@
 ---
 import { Icon } from "astro-icon/components";
+import Image from "@components/Image.astro";
+import preview from "@/assets/images/engine-preview.webp";
 ---
 
 <figure class="vrml-cad-model" data-vrml-cad-model data-state="idle">
   <div class="model-viewport">
+    <div class="cad-preview" inert>
+      <Image
+        src={preview}
+        alt="Engine assembly in its initial orbit view"
+        width={preview.width}
+        height={preview.height}
+        class="!my-0"
+        widths={[480, 640, preview.width]}
+        sizes="(max-width: 639px) 568px, 640px"
+        thumbhash="6228820b823367ba70af7e86908be8f907c88877867977"
+      />
+    </div>
     <canvas
       data-model-canvas
       width="640"
       height="520"
-      aria-label="Interactive 3D engine CAD assembly. Drag to orbit, right-drag to pan, and scroll to zoom."
+      aria-label="Interactive 3D engine CAD assembly. Drag to orbit, right-drag to pan, and pinch to zoom."
     ></canvas>
 
     <div class="model-status" role="status" aria-live="polite">
-      <span class="loading-indicator" aria-hidden="true"></span>
-      <span data-model-status>Preparing CAD model…</span>
+      <span data-model-status>Engine assembly</span>
     </div>
 
     <div class="cad-orientation">
@@ -105,8 +118,6 @@ import { Icon } from "astro-icon/components";
   .vrml-cad-model {
     margin: 1.25rem 0 2.5rem;
     contain: layout paint style;
-    content-visibility: auto;
-    contain-intrinsic-size: auto 29rem;
   }
 
   .model-viewport {
@@ -130,6 +141,25 @@ import { Icon } from "astro-icon/components";
     );
   }
 
+  .cad-preview {
+    container-type: size;
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    transition: opacity 220ms ease;
+    pointer-events: none;
+  }
+
+  .cad-preview :global(figure) {
+    /* The initial camera frames the engine by height, including on narrow screens. */
+    width: calc(100cqh * 640 / 432);
+  }
+
+  .vrml-cad-model[data-state="ready"] .cad-preview {
+    opacity: 0;
+  }
+
   canvas {
     position: absolute;
     inset: 0;
@@ -139,7 +169,7 @@ import { Icon } from "astro-icon/components";
     outline: none;
     cursor: grab;
     pointer-events: none;
-    touch-action: pan-y pinch-zoom;
+    touch-action: pan-y;
     transition: opacity 220ms ease;
   }
 
@@ -156,44 +186,24 @@ import { Icon } from "astro-icon/components";
     cursor: default;
   }
 
-  .model-status {
+  .vrml-cad-model[data-state="error"] .model-status {
     position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.625rem;
+    inset: auto 0 0;
+    text-align: center;
+    background: var(--color-ivory);
     color: rgb(18 18 18 / 62%);
     font-size: 0.875rem;
     pointer-events: none;
     transition: opacity 180ms ease;
   }
 
-  :global(html.dark) .model-status {
+  :global(html.dark) .vrml-cad-model[data-state="error"] .model-status {
     color: rgb(245 245 245 / 62%);
+    background: var(--color-shark-950);
   }
 
-  .loading-indicator {
-    width: 0.875rem;
-    height: 0.875rem;
-    border: 1.5px solid currentColor;
-    border-right-color: transparent;
-    border-radius: 999px;
-    opacity: 0;
-  }
-
-  .vrml-cad-model[data-state="loading"] .loading-indicator {
-    opacity: 1;
-    animation: spin 700ms linear infinite;
-  }
-
-  .vrml-cad-model[data-state="ready"] .model-status {
-    visibility: hidden;
-    opacity: 0;
-  }
-
-  .vrml-cad-model[data-state="error"] .loading-indicator {
-    display: none;
+  .vrml-cad-model:not([data-state="error"]) .model-status {
+    @apply sr-only;
   }
 
   .cad-orientation {
@@ -415,14 +425,9 @@ import { Icon } from "astro-icon/components";
     color: rgb(245 245 245 / 45%);
   }
 
-  @keyframes spin {
-    to {
-      transform: rotate(1turn);
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     canvas,
+    .cad-preview,
     .model-status,
     .cad-orientation,
     .cad-compass g,
@@ -430,11 +435,6 @@ import { Icon } from "astro-icon/components";
     .cad-controls,
     .cad-controls button {
       transition: none;
-    }
-
-    .vrml-cad-model[data-state="loading"] .loading-indicator {
-      animation: none;
-      border-right-color: currentColor;
     }
   }
 
@@ -471,12 +471,8 @@ import { Icon } from "astro-icon/components";
 </style>
 
 <script>
-  import type {
-    VrmlCadGeometryData,
-    VrmlCadMaterialData,
-    VrmlCadStartMessage,
-    VrmlCadWorkerMessage,
-  } from "./VrmlCadModel.types";
+  import { ModelViewport } from "@/lib/modelViewport";
+  import type { VrmlCadMaterialData } from "./VrmlCadModel.types";
 
   type CadViewMode = "orbit" | "plan";
   type CompassAxisName = "x" | "y" | "z";
@@ -493,10 +489,8 @@ import { Icon } from "astro-icon/components";
   type ThreeVector3 = import("three").Vector3;
   type ThreeWebGLRenderer = import("three").WebGLRenderer;
 
-  const MODEL_URL = "/models/cad/engine.wrl.gz";
-  const MODEL_BASE_PATH = "/models/cad/";
-  const PRELOAD_MARGIN = "120px 0px";
-  const SCROLL_SETTLE_MS = 180;
+  const MODEL_URL = "/models/cad/engine.glb";
+  const PRELOAD_MARGIN = "900px 0px";
   const PIXEL_RATIO_CAP = 1.35;
   const MODEL_FRAME_PADDING = 1.16;
   const EXPLODED_FRAME_SCALE = 0.26;
@@ -520,9 +514,9 @@ import { Icon } from "astro-icon/components";
     private readonly compass: SVGSVGElement;
     private readonly homeButton: HTMLButtonElement;
     private readonly viewportObserver: IntersectionObserver | null;
-    private resizeObserver: ResizeObserver | null = null;
+    private viewport: ModelViewport | null = null;
     private themeObserver: MutationObserver | null = null;
-    private worker: Worker | null = null;
+    private readonly request = new AbortController();
     private three: ThreeModule | null = null;
     private orbitControlsConstructor: ThreeOrbitControlsConstructor | null = null;
     private scene: ThreeScene | null = null;
@@ -552,9 +546,6 @@ import { Icon } from "astro-icon/components";
     private homeCameraPosition: ThreeVector3 | null = null;
     private perspectiveFrameDistance = 0;
     private renderRequest = 0;
-    private loadTimer: number | null = null;
-    private nearViewport = false;
-    private loadingStarted = false;
     private disposed = false;
 
     constructor(private readonly root: HTMLElement) {
@@ -601,21 +592,15 @@ import { Icon } from "astro-icon/components";
 
     private createViewportObserver(): IntersectionObserver | null {
       if (!("IntersectionObserver" in window)) {
-        this.loadingStarted = true;
         void this.load();
         return null;
       }
 
       const observer = new IntersectionObserver(
-        (entries) => {
-          this.nearViewport = entries.some((entry) => entry.isIntersecting);
-          if (!this.nearViewport) {
-            this.cancelScheduledLoad();
-            return;
-          }
-
-          window.addEventListener("scroll", this.onScroll, { passive: true });
-          this.scheduleLoad();
+        (entries, observer) => {
+          if (this.disposed || !entries.some((entry) => entry.isIntersecting)) return;
+          observer.disconnect();
+          void this.load();
         },
         { rootMargin: PRELOAD_MARGIN },
       );
@@ -623,90 +608,41 @@ import { Icon } from "astro-icon/components";
       return observer;
     }
 
-    private readonly onScroll = (): void => {
-      this.scheduleLoad();
-    };
-
-    private scheduleLoad(): void {
-      if (!this.nearViewport || this.loadingStarted || this.disposed) return;
-      if (this.loadTimer !== null) window.clearTimeout(this.loadTimer);
-
-      this.loadTimer = window.setTimeout(() => {
-        this.loadTimer = null;
-        this.loadingStarted = true;
-        this.viewportObserver?.disconnect();
-        window.removeEventListener("scroll", this.onScroll);
-        void this.load();
-      }, SCROLL_SETTLE_MS);
-    }
-
-    private cancelScheduledLoad(): void {
-      if (this.loadTimer !== null) window.clearTimeout(this.loadTimer);
-      this.loadTimer = null;
-      window.removeEventListener("scroll", this.onScroll);
-    }
-
     private async load(): Promise<void> {
       this.setState("loading", "Loading CAD model…");
 
       try {
-        const [three, { OrbitControls }] = await Promise.all([
+        const [bytes, three, { OrbitControls }, { GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+          fetch(MODEL_URL, { signal: this.request.signal }).then((response) => {
+            if (!response.ok) throw new Error(`CAD asset request failed (${response.status}).`);
+            return response.arrayBuffer();
+          }),
           import("three"),
           import("three/addons/controls/OrbitControls.js"),
+          import("three/addons/loaders/GLTFLoader.js"),
+          import("three/addons/libs/meshopt_decoder.module.js"),
         ]);
         if (this.disposed) return;
 
         this.three = three;
+        const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+        const { scene } = await loader.parseAsync(bytes, "");
+        if (this.disposed) {
+          this.disposeObject(scene);
+          return;
+        }
+
         this.orbitControlsConstructor = OrbitControls;
         this.setupScene();
-        this.worker = new Worker(
-          new URL("./VrmlCadModel.worker.ts", import.meta.url),
-          { type: "module" },
-        );
-        this.worker.addEventListener("message", this.onWorkerMessage);
-        this.worker.addEventListener("error", this.onWorkerError);
-
-        const message: VrmlCadStartMessage = {
-          basePath: MODEL_BASE_PATH,
-          modelUrl: MODEL_URL,
-        };
-        this.worker.postMessage(message);
-      } catch (error) {
-        this.fail(error);
-      }
-    }
-
-    private readonly onWorkerMessage = (
-      event: MessageEvent<VrmlCadWorkerMessage>,
-    ): void => {
-      if (this.disposed) return;
-
-      if (event.data.type === "status") {
-        this.status.textContent = event.data.message;
-        return;
-      }
-
-      if (event.data.type === "error") {
-        this.fail(new Error(event.data.message));
-        return;
-      }
-
-      try {
-        this.stopWorker();
-        this.addModel(event.data.geometries);
+        this.addModel(scene);
         this.observeThemeChanges();
         this.applyThemeLighting();
-        this.resize();
         this.bindInteraction();
-        this.setState("ready", "CAD model ready");
+        this.queueRender();
       } catch (error) {
-        this.fail(error);
+        if (!this.disposed) this.fail(error);
       }
-    };
-
-    private readonly onWorkerError = (event: ErrorEvent): void => {
-      this.fail(new Error(event.message || "The CAD worker failed."));
-    };
+    }
 
     private setupScene(): void {
       const three = this.three;
@@ -734,31 +670,22 @@ import { Icon } from "astro-icon/components";
       this.scene.add(fillLight);
     }
 
-    private addModel(geometries: VrmlCadGeometryData[]): void {
+    private addModel(model: ThreeGroup): void {
       const three = this.three;
       if (!three || !this.scene) return;
 
-      const model = new three.Group();
-      for (const data of geometries) {
-        const geometry = new three.BufferGeometry();
-        geometry.setAttribute("position", new three.BufferAttribute(data.positions, 3));
-        if (data.normals) {
-          geometry.setAttribute("normal", new three.BufferAttribute(data.normals, 3));
-        } else {
-          geometry.computeVertexNormals();
-        }
-        if (data.colors) {
-          geometry.setAttribute("color", new three.BufferAttribute(data.colors, 3));
-        }
-        geometry.setAttribute(
-          "partOffset",
-          new three.BufferAttribute(data.partOffsets, 3),
-        );
-
-        const mesh = new three.Mesh(geometry, this.createMaterial(data.material));
+      model.traverse((mesh) => {
+        if (!(mesh instanceof three.Mesh)) return;
+        // GLTFLoader lowercases custom glTF attribute names.
+        const geometry = mesh.geometry;
+        const offset = geometry.getAttribute("_partoffset");
+        if (!offset || !mesh.userData.cadMaterial) throw new Error("Incomplete CAD assembly.");
+        geometry.setAttribute("partOffset", offset);
+        geometry.deleteAttribute("_partoffset");
+        if (!geometry.hasAttribute("normal")) geometry.computeVertexNormals();
+        mesh.material = this.createMaterial(mesh.userData.cadMaterial);
         mesh.frustumCulled = false;
-        model.add(mesh);
-      }
+      });
 
       const bounds = new three.Box3().setFromObject(model);
       if (bounds.isEmpty()) {
@@ -920,10 +847,12 @@ import { Icon } from "astro-icon/components";
       }
 
       const controls = new OrbitControls(camera, this.canvas);
+      // OrbitControls sets touch-action: none inline. Let CSS allow vertical page scrolling.
+      this.canvas.style.removeProperty("touch-action");
+      controls.mouseButtons.MIDDLE = null;
+      this.canvas.addEventListener("wheel", this.onWheelCapture, { capture: true, passive: true });
       controls.screenSpacePanning = true;
       controls.zoomToCursor = true;
-      controls.minDistance = this.perspectiveFrameDistance * 0.35;
-      controls.maxDistance = this.perspectiveFrameDistance * 5;
       controls.target.set(0, 0, 0);
       controls.update();
       controls.addEventListener("start", this.onOrbitControlsStart);
@@ -943,9 +872,14 @@ import { Icon } from "astro-icon/components";
       this.explodeButton.disabled = false;
       this.syncControlState();
 
-      this.resizeObserver = new ResizeObserver(this.resize);
-      this.resizeObserver.observe(this.canvas);
+      this.viewport = new ModelViewport(this.canvas, () => this.queueRender());
     }
+
+    private readonly onWheelCapture = (event: WheelEvent): void => {
+      // Trackpad pinches arrive as Ctrl+wheel. Keep ordinary wheel events
+      // away from OrbitControls' preventDefault so the browser scrolls the page.
+      if (!event.ctrlKey) event.stopImmediatePropagation();
+    };
 
     private readonly onOrbitControlsStart = (): void => {
       this.cancelResetAnimation();
@@ -1046,7 +980,7 @@ import { Icon } from "astro-icon/components";
         "aria-label",
         this.viewMode === "plan"
           ? "Top-down plan view of an engine CAD assembly."
-          : "Interactive 3D engine CAD assembly. Drag to orbit, right-drag to pan, and scroll to zoom.",
+          : "Interactive 3D engine CAD assembly. Drag to orbit, right-drag to pan, and pinch to zoom.",
       );
       this.updateHomeButtonState();
     }
@@ -1082,19 +1016,6 @@ import { Icon } from "astro-icon/components";
     private endPointerInteraction(): void {
       delete this.root.dataset.dragging;
     }
-
-    private readonly resize = (): void => {
-      if (!this.renderer || !this.perspectiveCamera || !this.planCamera) return;
-
-      const { width, height } = this.canvas.getBoundingClientRect();
-      if (width <= 0 || height <= 0) return;
-
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, PIXEL_RATIO_CAP));
-      this.renderer.setSize(width, height, false);
-      this.viewportAspect = width / height;
-      this.frameCameras();
-      this.queueRender();
-    };
 
     private frameCameras(): void {
       const three = this.three;
@@ -1177,6 +1098,12 @@ import { Icon } from "astro-icon/components";
       const camera = this.activeCamera;
       if (!renderer || !scene || !camera) return;
 
+      const aspect = this.viewport?.update(renderer, PIXEL_RATIO_CAP);
+      if (aspect !== undefined) {
+        this.viewportAspect = aspect;
+        this.frameCameras();
+      }
+
       let keepAnimating = false;
       const reduceMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
@@ -1255,6 +1182,7 @@ import { Icon } from "astro-icon/components";
 
       this.updateCompass(camera);
       renderer.render(scene, camera);
+      if (this.root.dataset.state === "loading") this.setState("ready", "CAD model ready");
       if (keepAnimating && !this.renderRequest) {
         this.renderRequest = requestAnimationFrame(this.renderFrame);
       }
@@ -1317,8 +1245,8 @@ import { Icon } from "astro-icon/components";
 
     private fail(error: unknown): void {
       if (this.disposed) return;
-      console.error("Unable to load the VRML CAD model", error);
-      this.stopWorker();
+      console.error("Unable to load the CAD model", error);
+      this.request.abort();
       if (this.model) {
         this.disposeObject(this.model);
         this.model = null;
@@ -1333,13 +1261,6 @@ import { Icon } from "astro-icon/components";
     private setState(state: "loading" | "ready" | "error", message: string): void {
       this.root.dataset.state = state;
       this.status.textContent = message;
-    }
-
-    private stopWorker(): void {
-      this.worker?.removeEventListener("message", this.onWorkerMessage);
-      this.worker?.removeEventListener("error", this.onWorkerError);
-      this.worker?.terminate();
-      this.worker = null;
     }
 
     private disposeObject(root: import("three").Object3D): void {
@@ -1370,6 +1291,7 @@ import { Icon } from "astro-icon/components";
 
     private disposeOrbitControls(): void {
       if (!this.orbitControls) return;
+      this.canvas.removeEventListener("wheel", this.onWheelCapture, true);
       this.orbitControls.removeEventListener("start", this.onOrbitControlsStart);
       this.orbitControls.removeEventListener("change", this.onOrbitControlsChange);
       this.orbitControls.removeEventListener("end", this.onOrbitControlsEnd);
@@ -1399,10 +1321,9 @@ import { Icon } from "astro-icon/components";
       if (this.disposed) return;
       this.disposed = true;
       this.viewportObserver?.disconnect();
-      this.resizeObserver?.disconnect();
+      this.viewport?.disconnect();
       this.themeObserver?.disconnect();
-      this.cancelScheduledLoad();
-      this.stopWorker();
+      this.request.abort();
       this.gridButton.removeEventListener("click", this.onGridToggle);
       this.orbitButton.removeEventListener("click", this.onOrbitSelect);
       this.planButton.removeEventListener("click", this.onPlanSelect);

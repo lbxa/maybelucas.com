@@ -42,7 +42,15 @@ html.dark body:has(.reading-bar) {
 }
 
 .typeset-reading {
-  container-type: inline-size;
+  /* Keep the drop cap's style containment out of KaTeX's article-wide counters. */
+  & > p:first-child:has(> .drop-cap) {
+    container-type: inline-size;
+  }
+
+  /* Include the floated initial in a short intro’s height before the divider. */
+  & > p:first-child:has(+ hr) {
+    display: flow-root;
+  }
 
   & > p:first-child:not(:only-child) > .drop-cap {
     @container (width >= 12em) {

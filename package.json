@@ -15,7 +15,8 @@
     "wrangler:deploy": "bunx astro build && bunx wrangler deploy",
     "wranger:dev": "bun run wrangler:dev",
     "wranger:deploy": "bun run wrangler:deploy",
-    "gen-thumbhash": "bun scripts/gen-thumbhash.ts"
+    "gen-thumbhash": "bun scripts/gen-thumbhash.ts",
+    "prepare-cad": "bun scripts/prepare-cad.ts"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",
@@ -55,11 +56,15 @@
   },
   "packageManager": "bun@1.2.19",
   "devDependencies": {
+    "@gltf-transform/core": "4.5.0",
+    "@gltf-transform/extensions": "4.5.0",
+    "@gltf-transform/functions": "4.5.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/bun": "^1.4.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "cheerio": "~1.2.0",
+    "meshoptimizer": "1.1.1",
     "open-graph-scraper": "~6.13.0",
     "vite": "^6.4.1"
   }

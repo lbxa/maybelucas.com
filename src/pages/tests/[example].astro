@@ -1,0 +1,25 @@
+---
+import ContentLayout from "@layouts/ContentLayout.astro";
+import ReaderMenu from "@components/ReaderMenu.react";
+import "@/styles/reading.css";
+import Equations from "../../fixtures/equations.mdx";
+
+export function getStaticPaths() {
+  return import.meta.env.DEV ? [{ params: { example: "equations" } }] : [];
+}
+---
+
+<ContentLayout title="Equation layout">
+  <meta slot="head" name="robots" content="noindex" />
+  <div class="reading-bar">
+    <h1>Equation layout</h1>
+    <ReaderMenu client:load>
+      <span slot="textIcon">Aa</span>
+      <span slot="closeIcon">×</span>
+      <span slot="appearanceIcon">◐</span>
+    </ReaderMenu>
+  </div>
+  <div id="post-start" class="blog-content content typeset typeset-reading">
+    <Equations />
+  </div>
+</ContentLayout>

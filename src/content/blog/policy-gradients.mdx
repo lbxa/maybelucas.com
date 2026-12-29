@@ -163,7 +163,9 @@ $$
 We can instead augment the definition of $P(\tau | \theta)$  where $\rho_0$ is the initial state distribution with the log-derivative trick to *remove* *terms* with unknown dynamics,
 
 $$
+\begin{equation}
 P(\tau | \theta) = \rho_0(s_0) \prod^{T}_{t=0} P(s_{t+1}|s_t, a_t) \pi_\theta(a_t|s_t).
+\end{equation}
 $$
 
 Calculating the gradient-log-probability $\nabla_\theta \log P(\tau | \theta)$ in Eq. 5,
