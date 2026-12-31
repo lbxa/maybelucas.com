@@ -20,7 +20,7 @@ const posts = (await getCollection("blog"))
             <ReadingTime content={body ?? ""} />
           </span>
           <time datetime={data.date.toISOString()} class="whitespace-nowrap text-right text-xs text-gray-600 dark:text-ivory/60">
-            {dayjs(data.date).format("D MMM YYYY")}
+            {dayjs(data.date).format("MMM D, YYYY")}
           </time>
         </li>
       ))}
